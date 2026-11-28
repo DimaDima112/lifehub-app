@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../store/appStore';
 import { colorMap } from '../utils/colors';
-import type { ThemeColor } from '../store/types';
+import type { ThemeColor, Habit } from '../store/types';
 
 export default function Habits() {
   const { habits, addHabit, deleteHabit } = useStore();
@@ -52,7 +52,7 @@ export default function Habits() {
 
       <h2 className="font-bold text-sm mb-2 text-main uppercase tracking-wide">Список привычек</h2>
       <div className="space-y-2">
-        {habits.map((h) => {
+        {habits.map((h: Habit) => {
           const c = colorMap[h.color];
           return (
             <div key={h.id} className="flex items-center gap-3 p-3 neo-raised">

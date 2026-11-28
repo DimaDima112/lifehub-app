@@ -8,7 +8,7 @@ const fmtMoney = (n: number) => n.toLocaleString('ru-RU') + ' ₽';
 
 function exportCSV(entries: FinanceEntry[]) {
   const header = 'Дата,Тип,Сумма,Источник,Категория\n';
-  const rows = entries.map((e) =>
+  const rows = entries.map((e: FinanceEntry) =>
     [e.date, e.type === 'income' ? 'доход' : 'расход', e.amount, `"${e.source}"`, `"${e.category ?? ''}"`].join(',')
   ).join('\n');
   const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8' });
@@ -36,7 +36,7 @@ export default function Finance() {
     return String(year);
   };
 
-  const inPeriod = finances.filter((f) => f.date.startsWith(periodKey()));
+  const inPeriod = finances.filter((f: FinanceEntry) => f.date.startsWith(periodKey()));
   const income = inPeriod.filter((f: FinanceEntry) => f.type === 'income').reduce((s: number, f: FinanceEntry) => s + f.amount, 0);
   const expense = inPeriod.filter((f: FinanceEntry) => f.type === 'expense').reduce((s: number, f: FinanceEntry) => s + f.amount, 0);
   const balance = income - expense;
@@ -101,7 +101,7 @@ export default function Finance() {
       </div>
       <div className="space-y-2">
         {inPeriod.length === 0 && <p className="text-muted text-sm text-center py-4">Записей нет</p>}
-        {[...inPeriod].sort((a, b) => b.date.localeCompare(a.date)).map((f) => (
+        {[...inPeriod].sort((a: FinanceEntry, b: FinanceEntry) => b.date.localeCompare(a.date)).map((f: FinanceEntry) => (
           <div key={f.id} className="flex items-center gap-3 p-3 neo-raised text-sm">
             <span className="text-[10px] font-bold text-muted w-12 shrink-0">{f.date.slice(5)}</span>
             <span className={`flex-1 font-medium truncate ${f.type === 'income' ? 'text-green-600' : 'text-red-600'}`}>{f.source}</span>

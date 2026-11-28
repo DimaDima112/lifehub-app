@@ -1,8 +1,8 @@
-import type { Task, Topic } from '../store/types';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../store/appStore';
 import { colorMap } from '../utils/colors';
+import type { Task, Topic, ThemeColor } from '../store/types';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const today = () => new Date().toISOString().slice(0, 10);
@@ -34,7 +34,7 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-7 gap-1 mb-1 text-[10px] text-muted text-center font-bold">
-        {weekdays.map((w) => <div key={w}>{w}</div>)}
+        {weekdays.map((w: string) => <div key={w}>{w}</div>)}
       </div>
 
       <div className="grid grid-cols-7 gap-1 flex-1 auto-rows-fr overflow-hidden">
@@ -45,14 +45,13 @@ export default function Dashboard() {
           const dayTasks = tasks.filter((t: Task) => t.dueDate === dateStr);
 
           return (
-            // Клик по дню сразу открывает планер на эту дату
             <div key={i} onClick={() => navigate(`/planner/${dateStr}`)}
               className={`neo-inset p-1 flex flex-col overflow-hidden cursor-pointer ${isToday ? 'ring-1 ring-blue-500 border-blue-500' : ''}`}>
               <span className={`text-[10px] font-bold leading-none mb-1 ${isToday ? 'text-blue-600' : 'text-muted'}`}>{d}</span>
               <div className="flex-1 overflow-y-auto no-scrollbar space-y-1">
                 {dayTasks.slice(0, 4).map((t: Task) => {
                   const topic = topics.find((tp: Topic) => tp.id === t.topicId);
-                  const color = topic ? colorMap[topic.color].hex : '#3b82f6';
+                  const color = topic ? colorMap[topic.color as ThemeColor].hex : '#3b82f6';
                   return (
                     <div key={t.id}
                       className={`text-[7px] leading-tight px-1 py-0.5 rounded-sm truncate shadow-sm ${t.done ? 'opacity-40 line-through' : ''}`}
