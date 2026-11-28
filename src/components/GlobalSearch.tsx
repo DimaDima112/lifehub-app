@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../store/appStore';
+import type { Topic, Task, Idea, FinanceEntry, ImportantDate, Habit } from '../store/types';
 
 type Result = { type: string; title: string; sub?: string; path: string };
 
@@ -9,7 +10,15 @@ export default function GlobalSearch() {
   const [q, setQ] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
-  const { topics, tasks, ideas, finances, dates, habits } = useStore();
+  
+  const store = useStore();
+  // Явно приводим типы, чтобы TS не ругался на any
+  const topics = store.topics as Topic[];
+  const tasks = store.tasks as Task[];
+  const ideas = store.ideas as Idea[];
+  const finances = store.finances as FinanceEntry[];
+  const dates = store.dates as ImportantDate[];
+  const habits = store.habits as Habit[];
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -28,20 +37,30 @@ export default function GlobalSearch() {
   const results: Result[] = [];
   
   if (query) {
-    topics.filter((t) => t.name.toLowerCase().includes(query)).forEach((t) => results.push({ type: 'Тема', title: t.name, path: `/topic/${t.id}` }));
+    topics.filter((t: Topic) => t.name.toLowerCase().includes(query)).forEach((t: Topic) => 
+      results.push({ type: 'Тема', title: t.name, path: `/topic/${t.id}` })
+    );
     
-    tasks.filter((t) => t.title.toLowerCase().includes(query)).forEach((t) => {
-      const topic = topics.find((x) => x.id === t.topicId);
+    tasks.filter((t: Task) => t.title.toLowerCase().includes(query)).forEach((t: Task) => {
+      const topic = topics.find((x: Topic) => x.id === t.topicId);
       results.push({ type: 'Задача', title: t.title, sub: topic?.name, path: `/topic/${t.topicId}` });
     });
     
-    ideas.filter((i) => i.title.toLowerCase().includes(query)).forEach((i) => results.push({ type: 'Идея', title: i.title, path: '/ideas' }));
+    ideas.filter((i: Idea) => i.title.toLowerCase().includes(query)).forEach((i: Idea) => 
+      results.push({ type: 'Идея', title: i.title, path: '/ideas' })
+    );
     
-    finances.filter((f) => f.source.toLowerCase().includes(query)).forEach((f) => results.push({ type: 'Финансы', title: f.source, sub: `${f.amount} ₽`, path: '/finance' }));
+    finances.filter((f: FinanceEntry) => f.source.toLowerCase().includes(query)).forEach((f: FinanceEntry) => 
+      results.push({ type: 'Финансы', title: f.source, sub: `${f.amount} ₽`, path: '/finance' })
+    );
     
-    dates.filter((d) => d.title.toLowerCase().includes(query)).forEach((d) => results.push({ type: 'Дата', title: d.title, sub: d.date, path: '/dates' }));
+    dates.filter((d: ImportantDate) => d.title.toLowerCase().includes(query)).forEach((d: ImportantDate) => 
+      results.push({ type: 'Дата', title: d.title, sub: d.date, path: '/dates' })
+    );
     
-    habits.filter((h) => h.name.toLowerCase().includes(query)).forEach((h) => results.push({ type: 'Привычка', title: h.name, path: '/planner' }));
+    habits.filter((h: Habit) => h.name.toLowerCase().includes(query)).forEach((h: Habit) => 
+      results.push({ type: 'Привычка', title: h.name, path: '/planner' })
+    );
   }
 
   const go = (path: string) => { navigate(path); setOpen(false); setQ(''); };
