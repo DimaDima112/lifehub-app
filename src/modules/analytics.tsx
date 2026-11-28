@@ -1,6 +1,6 @@
 import { useStore } from '../store/appStore';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-import type { Task, Habit, Mood } from '../store/types';
+import type { Task, Habit } from '../store/types';
 
 export default function Analytics() {
   const { tasks, habits, moods } = useStore();

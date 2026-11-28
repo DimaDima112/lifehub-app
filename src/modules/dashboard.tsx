@@ -1,3 +1,4 @@
+import type { Task, Topic } from '../store/types';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../store/appStore';
@@ -41,7 +42,7 @@ export default function Dashboard() {
           if (d === null) return <div key={i} className="rounded-lg bg-black/5 dark:bg-white/5" />;
           const dateStr = `${year}-${pad(month + 1)}-${pad(d)}`;
           const isToday = dateStr === today();
-          const dayTasks = tasks.filter(t => t.dueDate === dateStr);
+          const dayTasks = tasks.filter((t: Task) => t.dueDate === dateStr);
 
           return (
             // Клик по дню сразу открывает планер на эту дату
@@ -49,8 +50,8 @@ export default function Dashboard() {
               className={`neo-inset p-1 flex flex-col overflow-hidden cursor-pointer ${isToday ? 'ring-1 ring-blue-500 border-blue-500' : ''}`}>
               <span className={`text-[10px] font-bold leading-none mb-1 ${isToday ? 'text-blue-600' : 'text-muted'}`}>{d}</span>
               <div className="flex-1 overflow-y-auto no-scrollbar space-y-1">
-                {dayTasks.slice(0, 4).map((t) => {
-                  const topic = topics.find(tp => tp.id === t.topicId);
+                {dayTasks.slice(0, 4).map((t: Task) => {
+                  const topic = topics.find((tp: Topic) => tp.id === t.topicId);
                   const color = topic ? colorMap[topic.color].hex : '#3b82f6';
                   return (
                     <div key={t.id}

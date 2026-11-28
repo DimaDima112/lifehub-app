@@ -68,7 +68,7 @@ export default function IdeaCard({ idea, color }: { idea: Idea; color: ThemeColo
               <input className="w-full border rounded px-2 py-1" value={editTitle} onChange={e => setEditTitle(e.target.value)} placeholder="Заголовок" />
               <textarea className="w-full border rounded px-2 py-1" rows={3} value={editDesc} onChange={e => setEditDesc(e.target.value)} placeholder="Описание" />
               <select className="w-full border rounded px-2 py-1" value={editTopicId} onChange={e => setEditTopicId(e.target.value)}>
-                {topics.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                {topics.map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
               <div className="flex gap-2">
                 <button className="bg-blue-600 text-white px-3 py-1 rounded text-xs" onClick={handleSaveInfo}>Сохранить</button>

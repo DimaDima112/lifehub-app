@@ -37,8 +37,8 @@ export default function Finance() {
   };
 
   const inPeriod = finances.filter((f) => f.date.startsWith(periodKey()));
-  const income = inPeriod.filter((f) => f.type === 'income').reduce((s, f) => s + f.amount, 0);
-  const expense = inPeriod.filter((f) => f.type === 'expense').reduce((s, f) => s + f.amount, 0);
+  const income = inPeriod.filter((f: FinanceEntry) => f.type === 'income').reduce((s: number, f: FinanceEntry) => s + f.amount, 0);
+  const expense = inPeriod.filter((f: FinanceEntry) => f.type === 'expense').reduce((s: number, f: FinanceEntry) => s + f.amount, 0);
   const balance = income - expense;
 
   const submit = () => {
