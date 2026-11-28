@@ -1,24 +1,25 @@
 import { useStore } from '../store/appStore';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import type { Task, Habit, Mood } from '../store/types';
 
 export default function Analytics() {
   const { tasks, habits, moods } = useStore();
 
-  // Подсчет выполненных задач за последние 7 дней
   const last7Days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - i);
     return d.toISOString().slice(0, 10);
   }).reverse();
 
-  const chartData = last7Days.map(date => {
-    const done = tasks.filter(t => t.done && t.dueDate === date).length;
-    const total = tasks.filter(t => t.dueDate === date).length;
+  const chartData = last7Days.map((date: string) => {
+    const done = tasks.filter((t: Task) => t.done && t.dueDate === date).length;
+    const total = tasks.filter((t: Task) => t.dueDate === date).length;
     return { date: date.slice(5), done, total, mood: moods[date] || null };
   });
 
-  const totalDone = tasks.filter(t => t.done).length;
-  const totalHabitsToday = habits.reduce((acc, h) => acc + (h.logs[new Date().toISOString().slice(0, 10)] ?? 0), 0);
+  const totalDone = tasks.filter((t: Task) => t.done).length;
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const totalHabitsToday = habits.reduce((acc: number, h: Habit) => acc + (h.logs[todayStr] ?? 0), 0);
 
   return (
     <div className="p-4 pb-24">

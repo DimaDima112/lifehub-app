@@ -1,7 +1,6 @@
 import { useStore } from '../store/appStore';
 import type { ImportantDate } from '../store/types';
 
-
 function daysUntil(dateStr: string, recurring?: ImportantDate['recurring']): number {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -22,16 +21,17 @@ function daysUntil(dateStr: string, recurring?: ImportantDate['recurring']): num
 
 export default function ReminderBanner() {
   const { dates } = useStore();
+  
   const upcoming = dates
-    .map((d) => ({ ...d, days: daysUntil(d.date, d.recurring) }))
-    .filter((d) => d.days <= d.reminderDays && d.days >= 0)
-    .sort((a, b) => a.days - b.days);
+    .map((d: ImportantDate) => ({ ...d, days: daysUntil(d.date, d.recurring) }))
+    .filter((d: any) => d.days <= d.reminderDays && d.days >= 0)
+    .sort((a: any, b: any) => a.days - b.days);
 
   if (upcoming.length === 0) return null;
 
   return (
     <div className="bg-yellow-100 border-b border-yellow-400 px-3 py-2 text-sm">
-      {upcoming.slice(0, 3).map((d) => (
+      {upcoming.slice(0, 3).map((d: any) => (
         <div key={d.id} className="flex items-center gap-2">
           <span>🔔</span>
           <span className="font-medium">{d.title}</span>
