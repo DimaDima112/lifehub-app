@@ -8,3 +8,9 @@ npm run dev
 cd ~/lifehub-app
 pwd
 ls
+
+
+superbase
+DimaDima112's Project
+j!Cta/8tE%N,uVs
+

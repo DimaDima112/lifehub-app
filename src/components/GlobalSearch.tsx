@@ -26,15 +26,21 @@ export default function GlobalSearch() {
 
   const query = q.trim().toLowerCase();
   const results: Result[] = [];
+  
   if (query) {
     topics.filter((t) => t.name.toLowerCase().includes(query)).forEach((t) => results.push({ type: 'Тема', title: t.name, path: `/topic/${t.id}` }));
+    
     tasks.filter((t) => t.title.toLowerCase().includes(query)).forEach((t) => {
       const topic = topics.find((x) => x.id === t.topicId);
       results.push({ type: 'Задача', title: t.title, sub: topic?.name, path: `/topic/${t.topicId}` });
     });
+    
     ideas.filter((i) => i.title.toLowerCase().includes(query)).forEach((i) => results.push({ type: 'Идея', title: i.title, path: '/ideas' }));
+    
     finances.filter((f) => f.source.toLowerCase().includes(query)).forEach((f) => results.push({ type: 'Финансы', title: f.source, sub: `${f.amount} ₽`, path: '/finance' }));
+    
     dates.filter((d) => d.title.toLowerCase().includes(query)).forEach((d) => results.push({ type: 'Дата', title: d.title, sub: d.date, path: '/dates' }));
+    
     habits.filter((h) => h.name.toLowerCase().includes(query)).forEach((h) => results.push({ type: 'Привычка', title: h.name, path: '/planner' }));
   }
 
@@ -43,8 +49,7 @@ export default function GlobalSearch() {
   return (
     <div className="fixed inset-0 bg-black/60 z-[70] flex items-start justify-center pt-16 px-3" onClick={() => setOpen(false)}>
       <div className="bg-white dark:bg-slate-800 rounded-xl w-full max-w-md shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <input ref={inputRef} className="w-full border-b dark:border-slate-600 px-4 py-3 text-base outline-none rounded-t-xl bg-transparent"
-          placeholder="Поиск по всему..." value={q} onChange={(e) => setQ(e.target.value)} />
+        <input ref={inputRef} className="w-full border-b dark:border-slate-600 px-4 py-3 text-base outline-none rounded-t-xl bg-transparent" placeholder="Поиск по всему..." value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="max-h-96 overflow-y-auto">
           {!query && <p className="p-4 text-sm text-gray-500">Начните вводить...</p>}
           {query && results.length === 0 && <p className="p-4 text-sm text-gray-500">Ничего не найдено</p>}
