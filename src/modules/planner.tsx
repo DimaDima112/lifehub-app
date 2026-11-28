@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useStore } from '../store/appStore';
 import { colorMap } from '../utils/colors';
-import type { Task } from '../store/types';
+import type { Task, Habit, Workout, Topic, ThemeColor } from '../store/types';
 import HabitChart from '../components/HabitChart';
 import ProgressBar from '../components/ProgressBar';
 
@@ -20,12 +20,10 @@ export default function Planner() {
   
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   
-  // Стейты для добавления новой задачи
   const [showAdd, setShowAdd] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newTopicId, setNewTopicId] = useState(topics[0]?.id ?? '');
 
-  // Стейты для РЕДАКТИРОВАНИЯ задачи
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState('');
   const [editTopicId, setEditTopicId] = useState('');
@@ -34,7 +32,6 @@ export default function Planner() {
   const [editPriority, setEditPriority] = useState<'' | 'low' | 'medium' | 'high'>('');
   const [newSub, setNewSub] = useState('');
 
-  // При открытии задачи сбрасываем режим редактирования и заполняем поля
   useEffect(() => {
     if (selectedTask) {
       setIsEditing(false);
@@ -47,13 +44,13 @@ export default function Planner() {
     }
   }, [selectedTask]);
 
-  const dayTasks = tasks.filter((t) => !t.dueDate || t.dueDate === date);
-  const dayWorkouts = workouts.filter((w) => w.date === date);
+  const dayTasks = tasks.filter((t: Task) => !t.dueDate || t.dueDate === date);
+  const dayWorkouts = workouts.filter((w: Workout) => w.date === date);
 
-  const activeTasks = dayTasks.filter((t) => !t.done);
-  const activeWorkouts = dayWorkouts.filter((w) => !w.done);
+  const activeTasks = dayTasks.filter((t: Task) => !t.done);
+  const activeWorkouts = dayWorkouts.filter((w: Workout) => !w.done);
 
-  const getStreak = (h: any) => {
+  const getStreak = (h: Habit) => {
     let streak = 0;
     let d = new Date(date);
     while (true) {
@@ -124,9 +121,8 @@ export default function Planner() {
         <button className="text-xs neo-btn px-3 py-1 text-muted" onClick={() => navigate('/planner')}>на сегодня</button>
       </div>
       
-      <ProgressBar done={dayTasks.filter(t => t.done).length + dayWorkouts.filter(w => w.done).length} total={dayTasks.length + dayWorkouts.length} />
+      <ProgressBar done={dayTasks.filter((t: Task) => t.done).length + dayWorkouts.filter((w: Workout) => w.done).length} total={dayTasks.length + dayWorkouts.length} />
 
-      {/* Трекер настроения */}
       <div className="flex justify-between items-center mb-4 mt-2">
         <p className="text-xs font-bold text-muted uppercase tracking-wide">Настроение на день</p>
         <div className="flex gap-2">
@@ -141,8 +137,8 @@ export default function Planner() {
       <h2 className="font-bold text-sm mb-2 text-main uppercase tracking-wide">Привычки</h2>
       <HabitChart habits={habits} date={date} />
       <div className="space-y-2 mb-6">
-        {habits.map((h) => {
-          const c = colorMap[h.color];
+        {habits.map((h: Habit) => {
+          const c = colorMap[h.color as ThemeColor];
           const count = h.logs[date] ?? 0;
           const streak = getStreak(h);
           return (
@@ -161,9 +157,9 @@ export default function Planner() {
 
       <h2 className="font-bold text-sm mb-2 text-main uppercase tracking-wide">Задачи ({activeTasks.length})</h2>
       <div className="space-y-2 mb-6">
-        {activeTasks.map((t) => {
-          const topic = topics.find((tp) => tp.id === t.topicId);
-          const c = topic ? colorMap[topic.color] : colorMap.blue;
+        {activeTasks.map((t: Task) => {
+          const topic = topics.find((tp: Topic) => tp.id === t.topicId);
+          const c = topic ? colorMap[topic.color as ThemeColor] : colorMap.blue;
           return (
             <div key={t.id} className="flex items-center gap-3 p-3 neo-raised cursor-pointer" onClick={() => setSelectedTask(t)}>
               <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-center">
@@ -171,7 +167,7 @@ export default function Planner() {
               </div>
               <div className="flex-1 min-w-0">
                 <span className="text-sm font-medium text-main block truncate">{t.title}</span>
-                {t.subtasks.length > 0 && <span className="text-[10px] text-muted">{t.subtasks.filter(s=>s.done).length}/{t.subtasks.length} подзадач</span>}
+                {t.subtasks.length > 0 && <span className="text-[10px] text-muted">{t.subtasks.filter((s: any) => s.done).length}/{t.subtasks.length} подзадач</span>}
               </div>
               {topic && <span className="text-[10px] font-bold px-2 py-1 rounded-md text-white shadow-sm shrink-0" style={{ backgroundColor: c.hex }}>{topic.name}</span>}
             </div>
@@ -182,7 +178,7 @@ export default function Planner() {
 
       <h2 className="font-bold text-sm mb-2 text-main uppercase tracking-wide">Тренировки ({activeWorkouts.length})</h2>
       <div className="space-y-2 mb-6">
-        {activeWorkouts.map((w) => (
+        {activeWorkouts.map((w: Workout) => (
           <div key={w.id} className="flex items-center gap-3 p-3 neo-raised border-l-4 border-l-orange-500">
             <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-center">
               <input type="checkbox" className="w-5 h-5 rounded accent-orange-500 cursor-pointer" onChange={() => toggleWorkout(w.id)} />
@@ -203,7 +199,6 @@ export default function Planner() {
         +
       </button>
 
-      {/* Модалка ДОБАВЛЕНИЯ задачи */}
       {showAdd && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[60] flex items-center justify-center p-4" onClick={() => setShowAdd(false)}>
           <div className="neo-raised w-full max-w-sm rounded-xl p-5" onClick={e => e.stopPropagation()}>
@@ -218,7 +213,7 @@ export default function Planner() {
             />
             <select className="w-full neo-inset px-3 py-2 text-sm mb-4 bg-white dark:bg-slate-800" value={newTopicId} onChange={(e) => setNewTopicId(e.target.value)}>
               <option value="">Выберите тему...</option>
-              {topics.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+              {topics.map((t: Topic) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
             <div className="flex gap-2">
               <button className="flex-1 neo-accent py-2 rounded-lg font-bold text-sm" onClick={handleAddTask}>Добавить</button>
@@ -228,7 +223,6 @@ export default function Planner() {
         </div>
       )}
 
-      {/* Модалка ПРОСМОТРА И РЕДАКТИРОВАНИЯ задачи */}
       {selectedTask && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[60] flex items-end justify-center" onClick={() => setSelectedTask(null)}>
           <div className="neo-raised w-full max-w-md rounded-t-2xl p-5 max-h-[90vh] flex flex-col rounded-b-none border-b-0" onClick={e => e.stopPropagation()}>
@@ -260,7 +254,7 @@ export default function Planner() {
                   <div>
                     <label className="text-[10px] font-bold text-muted uppercase mb-1 block">Тема</label>
                     <select className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editTopicId} onChange={e => setEditTopicId(e.target.value)}>
-                      {topics.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                      {topics.map((t: Topic) => <option key={t.id} value={t.id}>{t.name}</option>)}
                     </select>
                   </div>
                   <div>
@@ -299,17 +293,17 @@ export default function Planner() {
                   <div>
                     <p className="text-xs font-bold text-muted uppercase mb-2">Подзадачи</p>
                     <div className="space-y-1 mb-2">
-                      {selectedTask.subtasks.map(st => (
+                      {selectedTask.subtasks.map((st: any) => (
                         <div key={st.id} className="flex items-center gap-2 p-2 neo-inset rounded-md">
                           <input type="checkbox" checked={st.done} onChange={() => {
-                            const updated = selectedTask.subtasks.map(s => s.id === st.id ? { ...s, done: !s.done } : s);
+                            const updated = selectedTask.subtasks.map((s: any) => s.id === st.id ? { ...s, done: !s.done } : s);
                             updateTask(selectedTask.id, { subtasks: updated });
                             setSelectedTask({ ...selectedTask, subtasks: updated });
                           }} className="w-4 h-4 rounded accent-blue-600" />
                           <span className={`text-sm flex-1 ${st.done ? 'line-through text-muted' : 'text-main'}`}>{st.title}</span>
                           <button className="text-red-400 hover:text-red-600 text-[10px]" onClick={() => {
                             deleteSubtask(selectedTask.id, st.id);
-                            setSelectedTask({ ...selectedTask, subtasks: selectedTask.subtasks.filter(s => s.id !== st.id) });
+                            setSelectedTask({ ...selectedTask, subtasks: selectedTask.subtasks.filter((s: any) => s.id !== st.id) });
                           }}>✕</button>
                         </div>
                       ))}
@@ -331,7 +325,7 @@ export default function Planner() {
                     <div>
                       <p className="text-xs font-bold text-muted uppercase mb-2">Фотографии</p>
                       <div className="flex gap-2 flex-wrap">
-                        {selectedTask.attachments.map(a => a.url && <img key={a.id} src={a.url} className="w-20 h-20 object-cover rounded-lg shadow-sm" />)}
+                        {selectedTask.attachments.map((a: any) => a.url && <img key={a.id} src={a.url} className="w-20 h-20 object-cover rounded-lg shadow-sm" />)}
                       </div>
                     </div>
                   )}
