@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../store/appStore';
 import { colorMap } from '../utils/colors';
-import type { ThemeColor } from '../store/types';
+import type { ThemeColor, Topic, Task } from '../store/types';
 
 export default function Topics() {
   const { topics, tasks, addTopic, deleteTopic } = useStore();
@@ -33,9 +33,9 @@ export default function Topics() {
       </div>
 
       <div className="space-y-3">
-        {topics.map((t) => {
-          const total = tasks.filter((x) => x.topicId === t.id);
-          const done = total.filter((x) => x.done).length;
+        {topics.map((t: Topic) => {
+          const total = tasks.filter((x: Task) => x.topicId === t.id);
+          const done = total.filter((x: Task) => x.done).length;
           const c = colorMap[t.color];
           return (
             <div key={t.id} className="flex items-center justify-between p-3 neo-raised overflow-hidden">
