@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { useStore } from '../store/appStore';
 import { colorMap } from '../utils/colors';
 import TaskCard from '../components/TaskCard';
-import type { Task } from '../store/types';
+import type { Task, Topic, ThemeColor } from '../store/types';
 
 type SortMode = 'default' | 'date-asc' | 'date-desc' | 'priority';
 const priorityOrder = { high: 0, medium: 1, low: 2, undefined: 3 } as const;
@@ -11,7 +11,7 @@ const priorityOrder = { high: 0, medium: 1, low: 2, undefined: 3 } as const;
 export default function TopicDetail() {
   const { id } = useParams();
   const { topics, tasks, addTask } = useStore();
-  const topic = topics.find((t) => t.id === id);
+  const topic = topics.find((t: Topic) => t.id === id);
   const [title, setTitle] = useState('');
   const [filter, setFilter] = useState<'active' | 'done' | 'all' | 'archive'>('active');
   const [search, setSearch] = useState('');
@@ -19,7 +19,7 @@ export default function TopicDetail() {
 
   if (!topic) return <p className="p-4">Тема не найдена</p>;
 
-  const c = colorMap[topic.color];
+  const c = colorMap[topic.color as ThemeColor];
 
   const sortFn = (a: Task, b: Task) => {
     if (sort === 'date-asc') return (a.dueDate ?? 'zzz').localeCompare(b.dueDate ?? 'zzz');
@@ -29,14 +29,14 @@ export default function TopicDetail() {
   };
 
   const list = tasks
-    .filter((t) => t.topicId === topic.id)
-    .filter((t) => {
+    .filter((t: Task) => t.topicId === topic.id)
+    .filter((t: Task) => {
       if (filter === 'active') return !t.done;
       if (filter === 'done') return t.done;
       if (filter === 'archive') return t.done;
       return true;
     })
-    .filter((t) => t.title.toLowerCase().includes(search.toLowerCase()))
+    .filter((t: Task) => t.title.toLowerCase().includes(search.toLowerCase()))
     .sort(sortFn);
 
   const submit = () => {
@@ -46,21 +46,21 @@ export default function TopicDetail() {
   };
 
   return (
-    <div className="p-3">
-      <div className="text-sm mb-2"><a href="#/" className="text-blue-600">Главная</a> <span className="text-gray-400">/</span> <a href="#/topics" className="text-blue-600">Темы</a> <span className="text-gray-400">/</span> <span className="text-gray-700">{topic.name}</span></div>
+    <div className="p-4 max-w-2xl mx-auto">
+      <a href="#/topics" className="text-sm text-blue-600">← Все темы</a>
       <h1 className={`text-2xl font-bold mt-2 mb-4 ${c.text}`}>{topic.name}</h1>
 
       <div className="flex gap-2 mb-3">
-        <input className="flex-1 border rounded px-3 py-2" placeholder="Новая задача..."
+        <input className="flex-1 neo-inset px-3 py-2 text-sm" placeholder="Новая задача..."
           value={title} onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && submit()} />
-        <button className="bg-blue-600 text-white px-4 rounded" onClick={submit}>+</button>
+        <button className="neo-accent px-4 rounded" onClick={submit}>+</button>
       </div>
 
       <div className="flex gap-2 mb-3 flex-wrap">
-        <input className="flex-1 min-w-[160px] border rounded px-3 py-1 text-sm" placeholder="🔍 Поиск задач..."
+        <input className="flex-1 min-w-[160px] neo-inset px-3 py-1 text-sm" placeholder="🔍 Поиск задач..."
           value={search} onChange={(e) => setSearch(e.target.value)} />
-        <select className="border rounded px-2 py-1 text-sm" value={sort}
+        <select className="neo-inset px-2 py-1 text-sm" value={sort}
           onChange={(e) => setSort(e.target.value as SortMode)}>
           <option value="default">Сортировка</option>
           <option value="date-asc">Дата ↑</option>
@@ -72,15 +72,15 @@ export default function TopicDetail() {
       <div className="flex gap-2 mb-4 text-sm">
         {(['active', 'done', 'all', 'archive'] as const).map((f) => (
           <button key={f} onClick={() => setFilter(f)}
-            className={`px-3 py-1 rounded ${filter === f ? 'bg-gray-800 text-white' : 'bg-gray-200'}`}>
+            className={`px-3 py-1 rounded-lg ${filter === f ? 'neo-primary' : 'neo-btn text-muted'}`}>
             {f === 'active' ? 'Активные' : f === 'done' ? 'Выполненные' : f === 'all' ? 'Все' : 'Архив'}
           </button>
         ))}
       </div>
 
       <div className="space-y-2">
-        {list.map((t) => <TaskCard key={t.id} task={t} color={topic.color} />)}
-        {list.length === 0 && <p className="text-gray-500 text-center py-6">Ничего не найдено</p>}
+        {list.map((t: Task) => <TaskCard key={t.id} task={t} color={topic.color} />)}
+        {list.length === 0 && <p className="text-muted text-center py-6 text-sm">Ничего не найдено</p>}
       </div>
     </div>
   );

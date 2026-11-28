@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../store/appStore';
-import type { TemplateItem, WorkoutTemplate, WorkoutExercise } from '../store/types';
+import type { TemplateItem, WorkoutTemplate, WorkoutExercise, Topic, Template } from '../store/types';
 
 export default function Templates() {
   const { 
@@ -10,22 +10,18 @@ export default function Templates() {
   
   const [tab, setTab] = useState<'tasks' | 'workouts'>('tasks');
 
-  // --- Стейты для шаблонов ЗАДАЧ ---
   const [name, setName] = useState('');
   const [topicId, setTopicId] = useState(topics[0]?.id ?? '');
   const [items, setItems] = useState<TemplateItem[]>([]);
   const [itemTitle, setItemTitle] = useState('');
 
-  // --- Стейты для шаблонов ТРЕНИРОВОК ---
   const [wName, setWName] = useState('');
   const [exercises, setExercises] = useState<WorkoutExercise[]>([]);
   const [exName, setExName] = useState('');
   const [exSets, setExSets] = useState('3');
   const [exReps, setExReps] = useState('10');
   
-  // Редактирование шаблона тренировки
   const [editId, setEditId] = useState<string | null>(null);
-  // Выбор даты для применения
   const [applyTplId, setApplyTplId] = useState<string | null>(null);
   const [applyDate, setApplyDate] = useState(new Date().toISOString().slice(0, 10));
 
@@ -87,24 +83,24 @@ export default function Templates() {
             <input className="w-full neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Название шаблона задач" value={name} onChange={(e) => setName(e.target.value)} />
             <select className="w-full neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" value={topicId} onChange={(e) => setTopicId(e.target.value)}>
               {topics.length === 0 && <option value="">Сначала создайте тему</option>}
-              {topics.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              {topics.map((t: Topic) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
             <div className="flex gap-2">
               <input className="flex-1 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Название задачи" value={itemTitle} onChange={(e) => setItemTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addItem()} />
               <button className="neo-btn px-3 text-lg" onClick={addItem}>+</button>
             </div>
-            {items.length > 0 && <ul className="text-sm list-disc pl-5 text-main">{items.map((i, idx) => <li key={idx} className="flex justify-between py-1">{i.title}<button className="text-red-500 text-xs" onClick={() => setItems(items.filter((_, n) => n !== idx))}>✕</button></li>)}</ul>}
+            {items.length > 0 && <ul className="text-sm list-disc pl-5 text-main">{items.map((i: TemplateItem, idx: number) => <li key={idx} className="flex justify-between py-1">{i.title}<button className="text-red-500 text-xs" onClick={() => setItems(items.filter((_, n) => n !== idx))}>✕</button></li>)}</ul>}
             <button className="neo-accent px-4 py-2 w-full text-sm mt-2" onClick={submitTaskTemplate} disabled={!name.trim() || items.length === 0}>Сохранить шаблон задач</button>
           </div>
           <div className="space-y-3">
-            {templates.map((t) => (
+            {templates.map((t: Template) => (
               <div key={t.id} className="neo-raised p-4">
                 <div className="flex items-center gap-2 mb-2">
                   <span className="font-bold flex-1 text-main">{t.name}</span>
                   <button className="neo-btn px-3 py-1.5 text-xs text-green-600 font-bold" onClick={() => applyTemplate(t.id)}>Применить</button>
                   <button className="text-muted hover:text-red-500 w-7 h-7 flex items-center justify-center neo-btn" onClick={() => deleteTemplate(t.id)}>✕</button>
                 </div>
-                <ul className="text-sm text-muted list-disc pl-5">{t.items.map((i, idx) => <li key={idx}>{i.title}</li>)}</ul>
+                <ul className="text-sm text-muted list-disc pl-5">{t.items.map((i: TemplateItem, idx: number) => <li key={idx}>{i.title}</li>)}</ul>
               </div>
             ))}
           </div>
@@ -134,7 +130,7 @@ export default function Templates() {
 
             {exercises.length > 0 && (
               <ul className="text-sm pl-1 space-y-1 mt-2">
-                {exercises.map((ex, idx) => (
+                {exercises.map((ex: WorkoutExercise, idx: number) => (
                   <li key={idx} className="flex justify-between text-main bg-[var(--bg-inset)] p-2 rounded">
                     <span>{ex.name} <span className="text-muted text-xs">({ex.sets}x{ex.reps})</span></span>
                     <button className="text-red-500 text-xs" onClick={() => setExercises(exercises.filter((_, n) => n !== idx))}>✕</button>
@@ -150,7 +146,7 @@ export default function Templates() {
           </div>
 
           <div className="space-y-3">
-            {workoutTemplates.map((t) => (
+            {workoutTemplates.map((t: WorkoutTemplate) => (
               <div key={t.id} className="neo-raised p-4">
                 <div className="flex items-center gap-2 mb-2">
                   <span className="font-bold flex-1 text-main">{t.name}</span>
@@ -159,7 +155,7 @@ export default function Templates() {
                   <button className="text-muted hover:text-red-500 w-7 h-7 flex items-center justify-center neo-btn" onClick={() => deleteWorkoutTemplate(t.id)}>✕</button>
                 </div>
                 <ul className="text-sm text-muted pl-5 list-disc">
-                  {t.exercises.map((ex, idx) => <li key={idx}>{ex.name} — {ex.sets} x {ex.reps}</li>)}
+                  {t.exercises.map((ex: WorkoutExercise, idx: number) => <li key={idx}>{ex.name} — {ex.sets} x {ex.reps}</li>)}
                 </ul>
               </div>
             ))}
@@ -167,7 +163,6 @@ export default function Templates() {
         </>
       )}
 
-      {/* Модалка выбора даты для тренировки */}
       {applyTplId && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[60] flex items-center justify-center p-4" onClick={() => setApplyTplId(null)}>
           <div className="neo-raised w-full max-w-sm rounded-xl p-5" onClick={e => e.stopPropagation()}>
