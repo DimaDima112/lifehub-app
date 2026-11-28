@@ -34,11 +34,27 @@ export default function Ideas() {
         <>
           <div className="neo-inset p-4 mb-5 space-y-3">
             <p className="text-sm font-bold text-main uppercase tracking-wide">Новая идея</p>
-            <div className="flex gap-2">
-              <input className="flex-1 min-w-0 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Заголовок" value={title} onChange={(e) => setTitle(e.target.value)} />
-              <VoiceInput onResult={(text) => setTitle(text)} />
+            
+            {/* Поле заголовка (без микрофона) */}
+            <input 
+              className="w-full neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" 
+              placeholder="Заголовок" 
+              value={title} 
+              onChange={(e) => setTitle(e.target.value)} 
+            />
+            
+            {/* Поле описания с микрофоном */}
+            <div className="flex gap-2 items-start">
+              <textarea 
+                className="flex-1 min-w-0 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" 
+                placeholder="Описание" 
+                rows={2} 
+                value={desc} 
+                onChange={(e) => setDesc(e.target.value)} 
+              />
+              <VoiceInput onResult={(text) => setDesc(prev => prev ? prev + ' ' + text : text)} />
             </div>
-            <textarea className="w-full neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Описание" rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} />
+            
             <div className="flex gap-2">
               <select className="flex-1 neo-inset px-2 py-2 text-sm bg-white dark:bg-slate-800" value={topicId} onChange={(e) => setTopicId(e.target.value)}>
                 {topics.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
