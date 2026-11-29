@@ -46,9 +46,11 @@ interface AppState {
   addFinance: (f: Omit<FinanceEntry, 'id'>) => void;
   addAccount: (a: Omit<Account, 'id'>) => void;
   updateAccount: (id: string, patch: Partial<Account>) => void;
+  deleteAccount: (id: string) => void;
   addBudget: (b: CategoryBudget) => void;
   addGoal: (g: Omit<Goal, 'id'>) => void;
   updateGoal: (id: string, patch: Partial<Goal>) => void;
+  deleteGoal: (id: string) => void;
   addRecurrence: (r: Omit<RecurringTransaction, 'id'>) => void;
   deleteFinance: (id: string) => void;
 

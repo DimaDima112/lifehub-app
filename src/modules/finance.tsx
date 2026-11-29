@@ -16,21 +16,19 @@ const categoryIcons: Record<string, string> = {
 export default function Finance() {
   const { 
     finances, addFinance, deleteFinance, 
-    accounts, addAccount, updateAccount,
+    accounts, addAccount, updateAccount, deleteAccount,
     budgets, addBudget, 
-    goals, addGoal, updateGoal 
+    goals, addGoal, updateGoal, deleteGoal 
   } = useStore();
   
   const [tab, setTab] = useState<'overview' | 'budgets' | 'accounts' | 'goals'>('overview');
   
-  // Стейты для записей
   const [type, setType] = useState<'income' | 'expense' | 'transfer'>('income');
   const [amount, setAmount] = useState('');
   const [source, setSource] = useState('');
   const [category, setCategory] = useState('');
   const [date, setDate] = useState(today());
   
-  // Для переводов
   const [fromAcc, setFromAcc] = useState('');
   const [toAcc, setToAcc] = useState('');
   const [toGoal, setToGoal] = useState('');
@@ -43,11 +41,9 @@ export default function Finance() {
   const [editId, setEditId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
-  // Стейты для бюджетов и целей
   const [bCat, setBCat] = useState('Еда');
   const [bLimit, setBLimit] = useState('');
   
-  // Редактирование счетов и целей
   const [editAccId, setEditAccId] = useState<string | null>(null);
   const [accName, setAccName] = useState('');
   const [accBal, setAccBal] = useState('');
@@ -380,6 +376,7 @@ export default function Finance() {
               <div className="flex items-center gap-2">
                 <span className={`font-bold ${a.balance >= 0 ? 'text-green-600' : 'text-red-600'}`}>{fmtMoney(a.balance)}</span>
                 <button className="text-muted hover:text-blue-500 w-7 h-7 flex items-center justify-center neo-btn" onClick={() => { setEditAccId(a.id); setAccName(a.name); setAccBal(String(a.balance)); }}>✏️</button>
+                <button className="text-muted hover:text-red-500 w-7 h-7 flex items-center justify-center neo-btn" onClick={() => { if(confirm(`Удалить счет "${a.name}"?`)) { deleteAccount(a.id); toast.success('Счет удален'); } }}>✕</button>
               </div>
             </div>
           ))}
@@ -417,6 +414,7 @@ export default function Finance() {
                   <div className="flex items-center gap-2">
                     <span>{fmtMoney(g.current)} / {fmtMoney(g.target)}</span>
                     <button className="text-muted hover:text-blue-500 w-7 h-7 flex items-center justify-center neo-btn" onClick={() => { setEditGoalId(g.id); setGName(g.name); setGTarget(String(g.target)); setGCurrent(String(g.current)); }}>✏️</button>
+                    <button className="text-muted hover:text-red-500 w-7 h-7 flex items-center justify-center neo-btn" onClick={() => { if(confirm(`Удалить цель "${g.name}"?`)) { deleteGoal(g.id); toast.success('Цель удалена'); } }}>✕</button>
                   </div>
                 </div>
                 <div className="w-full h-2 neo-inset rounded-full overflow-hidden">
