@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Topic, Task, Habit, Idea, FinanceEntry, ImportantDate, Workout, Attachment, Template, TemplateItem, WorkoutTemplate, Mood } from './types';
-import { supabase } from '../utils/supabase';
 
 interface AppState {
   theme: 'light' | 'dark';
@@ -243,34 +242,3 @@ export const useStore = create<AppState>()(
   )
 );
 
-// ==========================================
-// ЛОГИКА СИНХРОНИЗАЦИИ С SUPABASE
-// ==========================================
-
-const loadFromCloud = async () => {
-  const { data, error } = await supabase
-    .from('app_state')
-    .select('data')
-    .eq('id', 'lifehub-main')
-    .single();
-
-  if (data?.data) {
-    useStore.setState(data.data);
-  } else if (error && error.code !== 'PGRST116') {
-    console.error('Ошибка загрузки из облака:', error);
-  }
-};
-
-let saveTimeout: any;
-useStore.subscribe((state) => {
-  clearTimeout(saveTimeout);
-  saveTimeout = setTimeout(async () => {
-    const { error } = await supabase
-      .from('app_state')
-      .upsert({ id: 'lifehub-main', data: state, updated_at: new Date() });
-    
-    if (error) console.error('Ошибка сохранения в облако:', error);
-  }, 2000);
-});
-
-loadFromCloud();
