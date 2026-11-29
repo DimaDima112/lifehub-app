@@ -46,10 +46,16 @@ export default function Finance() {
   // Стейты для бюджетов и целей
   const [bCat, setBCat] = useState('Еда');
   const [bLimit, setBLimit] = useState('');
-  const [gName, setGName] = useState('');
-  const [gTarget, setGTarget] = useState('');
+  
+  // Редактирование счетов и целей
+  const [editAccId, setEditAccId] = useState<string | null>(null);
   const [accName, setAccName] = useState('');
   const [accBal, setAccBal] = useState('');
+
+  const [editGoalId, setEditGoalId] = useState<string | null>(null);
+  const [gName, setGName] = useState('');
+  const [gTarget, setGTarget] = useState('');
+  const [gCurrent, setGCurrent] = useState('');
 
   const year = new Date().getFullYear();
   const inPeriod = useMemo(() => finances.filter(f => f.date.startsWith(String(year))), [finances]);
@@ -92,23 +98,17 @@ export default function Finance() {
       if (!toAcc && !toGoal) return toast.error('Выберите куда перевести');
       
       const from = accounts.find(a => a.id === fromAcc);
-      if (!from || from.balance < num) return toast.error('Недостаточно средств на счете');
+      if (!from || from.balance < num) return toast.error('Недостаточно средств');
 
-      // Списание со счета
       updateAccount(fromAcc, { balance: from.balance - num });
-
-      // Зачисление на счет
       if (toAcc) {
         const to = accounts.find(a => a.id === toAcc);
         if (to) updateAccount(toAcc, { balance: to.balance + num });
       }
-
-      // Зачисление в цель
       if (toGoal) {
         const goal = goals.find(g => g.id === toGoal);
         if (goal) updateGoal(toGoal, { current: goal.current + num });
       }
-
       toast.success('Перевод выполнен');
       setAmount(''); setFromAcc(''); setToAcc(''); setToGoal('');
       return;
@@ -356,17 +356,31 @@ export default function Finance() {
       {tab === 'accounts' && (
         <div className="space-y-4">
           <div className="neo-inset p-4 space-y-2">
-            <p className="text-sm font-bold text-main uppercase">Новый счет</p>
+            <p className="text-sm font-bold text-main uppercase">{editAccId ? 'Редактировать счет' : 'Новый счет'}</p>
             <input className="w-full neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Название (например, Сбер)" value={accName} onChange={e => setAccName(e.target.value)} />
             <div className="flex gap-2">
-              <input type="number" className="flex-1 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Начальный баланс" value={accBal} onChange={e => setAccBal(e.target.value)} />
-              <button className="neo-accent px-4 rounded-lg" onClick={() => { if(accName) { addAccount({ name: accName, balance: Number(accBal) || 0 }); setAccName(''); setAccBal(''); } }}>+</button>
+              <input type="number" className="flex-1 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Баланс" value={accBal} onChange={e => setAccBal(e.target.value)} />
+              <button className="neo-accent px-4 rounded-lg" onClick={() => {
+                if(!accName) return;
+                if (editAccId) {
+                  updateAccount(editAccId, { name: accName, balance: Number(accBal) || 0 });
+                  setEditAccId(null); toast.success('Счет обновлен');
+                } else {
+                  addAccount({ name: accName, balance: Number(accBal) || 0 });
+                  toast.success('Счет создан');
+                }
+                setAccName(''); setAccBal('');
+              }}>{editAccId ? '✓' : '+'}</button>
             </div>
+            {editAccId && <button onClick={() => { setEditAccId(null); setAccName(''); setAccBal(''); }} className="text-xs text-red-500">Отмена</button>}
           </div>
           {accounts.map((a: Account) => (
             <div key={a.id} className="flex justify-between items-center p-3 neo-raised">
               <span className="font-bold">{a.name}</span>
-              <span className={`font-bold ${a.balance >= 0 ? 'text-green-600' : 'text-red-600'}`}>{fmtMoney(a.balance)}</span>
+              <div className="flex items-center gap-2">
+                <span className={`font-bold ${a.balance >= 0 ? 'text-green-600' : 'text-red-600'}`}>{fmtMoney(a.balance)}</span>
+                <button className="text-muted hover:text-blue-500 w-7 h-7 flex items-center justify-center neo-btn" onClick={() => { setEditAccId(a.id); setAccName(a.name); setAccBal(String(a.balance)); }}>✏️</button>
+              </div>
             </div>
           ))}
         </div>
@@ -375,12 +389,24 @@ export default function Finance() {
       {tab === 'goals' && (
         <div className="space-y-4">
           <div className="neo-inset p-4 space-y-2">
-            <p className="text-sm font-bold text-main uppercase">Новая цель</p>
+            <p className="text-sm font-bold text-main uppercase">{editGoalId ? 'Редактировать цель' : 'Новая цель'}</p>
             <input className="w-full neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Цель (например, Отпуск)" value={gName} onChange={e => setGName(e.target.value)} />
             <div className="flex gap-2">
-              <input type="number" className="flex-1 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Сумма, ₽" value={gTarget} onChange={e => setGTarget(e.target.value)} />
-              <button className="neo-accent px-4 rounded-lg" onClick={() => { if(gName && gTarget) { addGoal({ name: gName, target: Number(gTarget), current: 0 }); setGName(''); setGTarget(''); } }}>+</button>
+              <input type="number" className="flex-1 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Сумма цели, ₽" value={gTarget} onChange={e => setGTarget(e.target.value)} />
+              <input type="number" className="flex-1 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Уже накоплено, ₽" value={gCurrent} onChange={e => setGCurrent(e.target.value)} />
+              <button className="neo-accent px-4 rounded-lg" onClick={() => {
+                if(!gName || !gTarget) return;
+                if (editGoalId) {
+                  updateGoal(editGoalId, { name: gName, target: Number(gTarget), current: Number(gCurrent) || 0 });
+                  setEditGoalId(null); toast.success('Цель обновлена');
+                } else {
+                  addGoal({ name: gName, target: Number(gTarget), current: Number(gCurrent) || 0 });
+                  toast.success('Цель создана');
+                }
+                setGName(''); setGTarget(''); setGCurrent('');
+              }}>{editGoalId ? '✓' : '+'}</button>
             </div>
+            {editGoalId && <button onClick={() => { setEditGoalId(null); setGName(''); setGTarget(''); setGCurrent(''); }} className="text-xs text-red-500">Отмена</button>}
           </div>
           {goals.map(g => {
             const pct = Math.min(100, Math.round((g.current / g.target) * 100));
@@ -388,7 +414,10 @@ export default function Finance() {
               <div key={g.id} className="neo-raised p-3">
                 <div className="flex justify-between text-sm font-bold mb-1">
                   <span>{g.name}</span>
-                  <span>{fmtMoney(g.current)} / {fmtMoney(g.target)}</span>
+                  <div className="flex items-center gap-2">
+                    <span>{fmtMoney(g.current)} / {fmtMoney(g.target)}</span>
+                    <button className="text-muted hover:text-blue-500 w-7 h-7 flex items-center justify-center neo-btn" onClick={() => { setEditGoalId(g.id); setGName(g.name); setGTarget(String(g.target)); setGCurrent(String(g.current)); }}>✏️</button>
+                  </div>
                 </div>
                 <div className="w-full h-2 neo-inset rounded-full overflow-hidden">
                   <div className="h-full bg-blue-500" style={{ width: `${pct}%` }} />
