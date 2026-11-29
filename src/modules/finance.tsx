@@ -14,7 +14,7 @@ const categoryIcons: Record<string, string> = {
 };
 
 export default function Finance() {
-  const { finances, addFinance, deleteFinance, accounts, addAccount, budgets, addBudget, goals, addGoal, recurrences, addRecurrence } = useStore();
+  const { finances, addFinance, deleteFinance, accounts, addAccount, budgets, addBudget, goals, addGoal } = useStore();
   
   const [tab, setTab] = useState<'overview' | 'budgets' | 'accounts' | 'goals'>('overview');
   
@@ -24,7 +24,6 @@ export default function Finance() {
   const [source, setSource] = useState('');
   const [category, setCategory] = useState('');
   const [date, setDate] = useState(today());
-  const [accountId, setAccountId] = useState('');
   
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'income' | 'expense'>('all');
@@ -47,7 +46,6 @@ export default function Finance() {
   const expense = inPeriod.filter(f => f.type === 'expense').reduce((s, f) => s + f.amount, 0);
   const balance = income - expense;
 
-  // Фильтрация
   const filtered = useMemo(() => {
     return inPeriod
       .filter(f => filterType === 'all' || f.type === filterType)
@@ -103,7 +101,7 @@ export default function Finance() {
     setSource(f.source); setCategory(f.category || ''); setDate(today());
     setTab('overview');
     window.scrollTo(0, 0);
-    toast.info('Данные скопированы, измените дату если нужно');
+    toast.info('Данные скопированы');
   };
 
   const pieData = useMemo(() => {
@@ -115,7 +113,6 @@ export default function Finance() {
     return Object.entries(byCat).map(([name, value]) => ({ name, value }));
   }, [inPeriod]);
 
-  // Месячный бюджет
   const totalBudget = budgets.reduce((s, b) => s + b.limit, 0);
   const monthExpense = inPeriod.filter(f => f.date.startsWith(today().slice(0, 7)) && f.type === 'expense').reduce((s, f) => s + f.amount, 0);
   const budgetPercent = totalBudget > 0 ? Math.min(100, Math.round((monthExpense / totalBudget) * 100)) : 0;
@@ -208,6 +205,9 @@ export default function Finance() {
             </select>
             <select className="neo-inset px-2 py-2 text-sm" value={filterSrc} onChange={e => setFilterSrc(e.target.value)}>
               <option value="all">Все ист.</option>{uniqueSrcs.map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+            <select className="neo-inset px-2 py-2 text-sm" value={sortMode} onChange={e => setSortMode(e.target.value as any)}>
+              <option value="date-desc">Новые</option><option value="date-asc">Старые</option><option value="amount-desc">Сумма</option>
             </select>
           </div>
 
