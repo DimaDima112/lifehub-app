@@ -45,8 +45,10 @@ interface AppState {
 
   addFinance: (f: Omit<FinanceEntry, 'id'>) => void;
   addAccount: (a: Omit<Account, 'id'>) => void;
+  updateAccount: (id: string, patch: Partial<Account>) => void;
   addBudget: (b: CategoryBudget) => void;
   addGoal: (g: Omit<Goal, 'id'>) => void;
+  updateGoal: (id: string, patch: Partial<Goal>) => void;
   addRecurrence: (r: Omit<RecurringTransaction, 'id'>) => void;
   deleteFinance: (id: string) => void;
 
@@ -201,8 +203,10 @@ export const useStore = create<AppState>()(
 
       addFinance: (f) => set((s) => ({ finances: [...s.finances, { ...f, id: uid() }] })),
       addAccount: (a) => set((s) => ({ accounts: [...s.accounts, { ...a, id: uid() }] })),
+      updateAccount: (id, patch) => set((s) => ({ accounts: s.accounts.map(a => a.id === id ? { ...a, ...patch } : a) })),
       addBudget: (b) => set((s) => ({ budgets: [...s.budgets, b] })),
       addGoal: (g) => set((s) => ({ goals: [...s.goals, { ...g, id: uid() }] })),
+      updateGoal: (id, patch) => set((s) => ({ goals: s.goals.map(g => g.id === id ? { ...g, ...patch } : g) })),
       addRecurrence: (r) => set((s) => ({ recurrences: [...s.recurrences, { ...r, id: uid() }] })),
       deleteFinance: (id) => set((s) => ({ finances: s.finances.filter((f) => f.id !== id) })),
 
