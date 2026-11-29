@@ -106,3 +106,9 @@ export interface WorkoutTemplate {
 }
 
 export type Mood = 'sad' | 'neutral' | 'happy' | null;
+
+export interface Account {
+  id: string;
+  name: string;
+  balance: number;
+}
