@@ -7,7 +7,8 @@ interface AppState {
   setTheme: (t: 'light' | 'dark') => void;
 
   topics: Topic[]; tasks: Task[]; habits: Habit[]; ideas: Idea[];
-  finances: FinanceEntry[]; accounts: Account[]; budgets: CategoryBudget[]; goals: Goal[]; recurrences: RecurringTransaction[]; dates: ImportantDate[]; workouts: Workout[];
+  finances: FinanceEntry[]; accounts: Account[]; budgets: CategoryBudget[]; goals: Goal[]; recurrences: RecurringTransaction[];
+  dates: ImportantDate[]; workouts: Workout[];
   templates: Template[]; workoutTemplates: WorkoutTemplate[];
   moods: Record<string, Mood>;
 
@@ -44,6 +45,7 @@ interface AppState {
   deleteIdeaComment: (ideaId: string, commentId: string) => void;
 
   addFinance: (f: Omit<FinanceEntry, 'id'>) => void;
+  deleteFinance: (id: string) => void;
   addAccount: (a: Omit<Account, 'id'>) => void;
   updateAccount: (id: string, patch: Partial<Account>) => void;
   deleteAccount: (id: string) => void;
@@ -52,7 +54,6 @@ interface AppState {
   updateGoal: (id: string, patch: Partial<Goal>) => void;
   deleteGoal: (id: string) => void;
   addRecurrence: (r: Omit<RecurringTransaction, 'id'>) => void;
-  deleteFinance: (id: string) => void;
 
   addDate: (d: Omit<ImportantDate, 'id'>) => void;
   updateDate: (id: string, patch: Partial<ImportantDate>) => void;
@@ -94,7 +95,8 @@ export const useStore = create<AppState>()(
       },
 
       topics: [], tasks: [], habits: [], ideas: [],
-      finances: [], accounts: [], budgets: [], goals: [], recurrences: [], dates: [], workouts: [], templates: [], workoutTemplates: [], moods: {},
+      finances: [], accounts: [], budgets: [], goals: [], recurrences: [],
+      dates: [], workouts: [], templates: [], workoutTemplates: [], moods: {},
 
       addTopic: (t) => set((s) => ({ topics: [...s.topics, { ...t, id: uid() }] })),
       updateTopic: (id, patch) =>
@@ -204,13 +206,15 @@ export const useStore = create<AppState>()(
         })),
 
       addFinance: (f) => set((s) => ({ finances: [...s.finances, { ...f, id: uid() }] })),
+      deleteFinance: (id) => set((s) => ({ finances: s.finances.filter((f) => f.id !== id) })),
       addAccount: (a) => set((s) => ({ accounts: [...s.accounts, { ...a, id: uid() }] })),
       updateAccount: (id, patch) => set((s) => ({ accounts: s.accounts.map(a => a.id === id ? { ...a, ...patch } : a) })),
+      deleteAccount: (id) => set((s) => ({ accounts: s.accounts.filter(a => a.id !== id) })),
       addBudget: (b) => set((s) => ({ budgets: [...s.budgets, b] })),
       addGoal: (g) => set((s) => ({ goals: [...s.goals, { ...g, id: uid() }] })),
       updateGoal: (id, patch) => set((s) => ({ goals: s.goals.map(g => g.id === id ? { ...g, ...patch } : g) })),
+      deleteGoal: (id) => set((s) => ({ goals: s.goals.filter(g => g.id !== id) })),
       addRecurrence: (r) => set((s) => ({ recurrences: [...s.recurrences, { ...r, id: uid() }] })),
-      deleteFinance: (id) => set((s) => ({ finances: s.finances.filter((f) => f.id !== id) })),
 
       addDate: (d) => set((s) => ({ dates: [...s.dates, { ...d, id: uid() }] })),
       updateDate: (id, patch) =>
@@ -252,7 +256,6 @@ export const useStore = create<AppState>()(
       
       setMood: (date, mood) => set((s) => ({ moods: { ...s.moods, [date]: mood } })),
     }),
-    { name: 'lifehub-local-v2' }
+    { name: 'lifehub-local-v3' }
   )
 );
-
