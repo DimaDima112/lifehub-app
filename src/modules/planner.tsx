@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useStore } from '../store/appStore';
 import { colorMap } from '../utils/colors';
 import type { Task, Habit, Workout, Topic, ThemeColor } from '../store/types';
-import HabitChart from '../components/HabitChart';
+import { formatDate } from '../utils/formatDate';
 import ProgressBar from '../components/ProgressBar';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -112,7 +112,7 @@ export default function Planner() {
         <button className="w-10 h-10 flex items-center justify-center neo-btn rounded-lg" onClick={() => shiftDay(-1)}>←</button>
         <div className="text-center">
           <h1 className="text-lg font-bold text-main">Планер</h1>
-          <p className="text-xs text-muted">{date}{date === today() ? ' (сегодня)' : ''}</p>
+          <p className="text-xs text-muted">{formatDate(date)}{date === today() ? ' (сегодня)' : ''}</p>
         </div>
         <button className="w-10 h-10 flex items-center justify-center neo-btn rounded-lg" onClick={() => shiftDay(1)}>→</button>
       </div>
@@ -121,7 +121,7 @@ export default function Planner() {
         <button className="text-xs neo-btn px-3 py-1 text-muted" onClick={() => navigate('/planner')}>на сегодня</button>
       </div>
       
-      <ProgressBar done={dayTasks.filter((t: Task) => t.done).length + dayWorkouts.filter((w: Workout) => w.done).length} total={dayTasks.length + dayWorkouts.length} />
+      <ProgressBar done={dayTasks.filter(t => t.done).length + dayWorkouts.filter(w => w.done).length} total={dayTasks.length + dayWorkouts.length} />
 
       <div className="flex justify-between items-center mb-4 mt-2">
         <p className="text-xs font-bold text-muted uppercase tracking-wide">Настроение на день</p>
@@ -135,21 +135,41 @@ export default function Planner() {
       </div>
 
       <h2 className="font-bold text-sm mb-2 text-main uppercase tracking-wide">Привычки</h2>
-      <HabitChart habits={habits} date={date} />
       <div className="space-y-2 mb-6">
         {habits.map((h: Habit) => {
           const c = colorMap[h.color as ThemeColor];
           const count = h.logs[date] ?? 0;
           const streak = getStreak(h);
+          // Максимальное количество квадратиков (можно изменить, если есть цель на день)
+          const maxSquares = h.dailyTarget > 1 ? h.dailyTarget : 5; 
+
           return (
             <div key={h.id} className="flex items-center gap-2 p-2 neo-raised">
-              <span className="flex-1 font-medium text-sm flex flex-col justify-center" style={{ color: c.hex }}>
-                <span>{h.name}</span>
+              <div className="flex-1 min-w-0">
+                <span className="font-medium text-sm block truncate" style={{ color: c.hex }}>{h.name}</span>
                 {streak > 1 && <span className="text-[10px] text-orange-500 font-bold">🔥 {streak} дней подряд</span>}
-              </span>
-              <button className="w-8 h-8 neo-btn rounded-md flex items-center justify-center text-lg" onClick={() => logHabit(h.id, date, -1)}>−</button>
-              <span className="w-6 text-center font-bold text-sm">{count}</span>
-              <button className="w-8 h-8 neo-btn rounded-md flex items-center justify-center text-lg" onClick={() => logHabit(h.id, date, 1)}>+</button>
+                
+                {/* Квадратики прогресса */}
+                <div className="flex gap-1 mt-1.5">
+                  {Array.from({ length: maxSquares }).map((_, i) => (
+                    <div 
+                      key={i} 
+                      className="w-2.5 h-2.5 rounded-sm transition-colors duration-200"
+                      style={{ 
+                        backgroundColor: i < count ? c.hex : 'var(--bg-inset)',
+                        border: `1px solid ${i < count ? c.hex : 'var(--border-color)'}`
+                      }}
+                    />
+                  ))}
+                  {count > maxSquares && <span className="text-[10px] text-muted ml-1">+{count - maxSquares}</span>}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1 shrink-0">
+                <button className="w-8 h-8 neo-btn rounded-md flex items-center justify-center text-lg" onClick={() => logHabit(h.id, date, -1)}>−</button>
+                <span className="w-6 text-center font-bold text-sm">{count}</span>
+                <button className="w-8 h-8 neo-btn rounded-md flex items-center justify-center text-lg" onClick={() => logHabit(h.id, date, 1)}>+</button>
+              </div>
             </div>
           );
         })}
@@ -202,7 +222,7 @@ export default function Planner() {
       {showAdd && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[60] flex items-center justify-center p-4" onClick={() => setShowAdd(false)}>
           <div className="neo-raised w-full max-w-sm rounded-xl p-5" onClick={e => e.stopPropagation()}>
-            <h3 className="text-lg font-bold mb-4 text-main">Новая задача на {date}</h3>
+            <h3 className="text-lg font-bold mb-4 text-main">Новая задача на {formatDate(date)}</h3>
             <input 
               autoFocus 
               className="w-full neo-inset px-3 py-2 text-sm mb-3 bg-white dark:bg-slate-800" 
@@ -233,7 +253,7 @@ export default function Planner() {
                 ) : (
                   <h2 className="text-lg font-bold text-main truncate">{selectedTask.title}</h2>
                 )}
-                <p className="text-xs text-muted mt-1">{selectedTask.dueDate ? `Дедлайн: ${selectedTask.dueDate}` : 'Без даты'}</p>
+                <p className="text-xs text-muted mt-1">{selectedTask.dueDate ? `Дедлайн: ${formatDate(selectedTask.dueDate)}` : 'Без даты'}</p>
               </div>
               <button onClick={() => setSelectedTask(null)} className="neo-btn w-8 h-8 rounded-full flex items-center justify-center text-muted ml-2 shrink-0">&times;</button>
             </div>
