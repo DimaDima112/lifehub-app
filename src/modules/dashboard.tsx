@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../store/appStore';
 import { colorMap } from '../utils/colors';
-import type { Task, Topic, ThemeColor } from '../store/types';
+import type { Task, Topic, ThemeColor, Workout } from '../store/types';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const today = () => new Date().toISOString().slice(0, 10);
 const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 
 export default function Dashboard() {
-  const { topics, tasks } = useStore();
+  const { topics, tasks, workouts } = useStore();
   const navigate = useNavigate();
   const [currentDate, setCurrentDate] = useState(new Date());
 
@@ -42,13 +42,24 @@ export default function Dashboard() {
           if (d === null) return <div key={i} className="rounded-lg bg-black/5 dark:bg-white/5" />;
           const dateStr = `${year}-${pad(month + 1)}-${pad(d)}`;
           const isToday = dateStr === today();
+          
           const dayTasks = tasks.filter((t: Task) => t.dueDate === dateStr);
+          const dayWorkouts = workouts.filter((w: Workout) => w.date === dateStr);
 
           return (
             <div key={i} onClick={() => navigate(`/planner/${dateStr}`)}
               className={`neo-inset p-1 flex flex-col overflow-hidden cursor-pointer ${isToday ? 'ring-1 ring-blue-500 border-blue-500' : ''}`}>
               <span className={`text-[10px] font-bold leading-none mb-1 ${isToday ? 'text-blue-600' : 'text-muted'}`}>{d}</span>
               <div className="flex-1 overflow-y-auto no-scrollbar space-y-1">
+                
+                {/* Тренировки (выделены оранжевым) */}
+                {dayWorkouts.map((w: Workout) => (
+                  <div key={w.id} className="text-[7px] leading-tight px-1 py-0.5 rounded-sm truncate shadow-sm bg-orange-500 text-white">
+                    💪 {w.plan}
+                  </div>
+                ))}
+
+                {/* Задачи */}
                 {dayTasks.slice(0, 4).map((t: Task) => {
                   const topic = topics.find((tp: Topic) => tp.id === t.topicId);
                   const color = topic ? colorMap[topic.color as ThemeColor].hex : '#3b82f6';

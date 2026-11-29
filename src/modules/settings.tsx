@@ -58,24 +58,7 @@ export default function Settings() {
         </div>
       </div>
 
-      <div className="neo-raised p-4 mb-4">
-        <p className="font-bold text-sm mb-3 text-main uppercase tracking-wide">Акцентный цвет</p>
-        <div className="flex gap-2 flex-wrap">
-          {[
-            { cls: '', label: 'Синий', bg: '#2563eb' },
-            { cls: 'accent-green', label: 'Зелёный', bg: '#16a34a' },
-            { cls: 'accent-purple', label: 'Фиолет.', bg: '#9333ea' },
-            { cls: 'accent-orange', label: 'Оранж.', bg: '#ea580c' },
-          ].map((a) => (
-            <button key={a.cls} className="px-3 py-1.5 rounded-lg text-xs font-bold text-white shadow-sm" style={{ backgroundColor: a.bg }}
-              onClick={() => {
-                document.documentElement.classList.remove('accent-green', 'accent-purple', 'accent-orange');
-                if (a.cls) document.documentElement.classList.add(a.cls);
-                toast.success(`Цвет: ${a.label}`);
-              }}>{a.label}</button>
-          ))}
-        </div>
-      </div>
+      
 
       <div className="neo-raised p-4 mb-4">
         <p className="font-bold text-sm mb-3 text-main uppercase tracking-wide">Установка приложения</p>

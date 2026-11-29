@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../store/appStore';
 import type { ImportantDate } from '../store/types';
+import { formatDate } from '../utils/formatDate';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -23,7 +24,7 @@ export default function Dates() {
 
   return (
     <div className="p-4 pb-24">
-      <h1 className="text-2xl font-bold mb-4 text-main tracking-tight">Полезные даты</h1>
+      <h1 className="text-2xl font-bold mb-4 text-main tracking-tight">Напоминания</h1>
 
       <div className="neo-inset p-4 mb-6 space-y-3">
         <p className="text-sm font-bold text-main uppercase tracking-wide">Добавить дату</p>
@@ -52,7 +53,7 @@ export default function Dates() {
         {sorted.map((d) => (
           <div key={d.id} className="neo-raised p-3">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-muted w-16">{d.date}</span>
+              <span className="text-xs font-bold text-muted w-20">{formatDate(d.date)}</span>
               <span className="flex-1 font-bold text-main truncate">{d.title}</span>
               {d.recurring !== 'none' && <span className="text-[10px] font-bold bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded">{d.recurring === 'yearly' ? 'год' : 'мес'}</span>}
               <button className="text-muted hover:text-red-500 w-7 h-7 flex items-center justify-center neo-btn" onClick={() => deleteDate(d.id)}>✕</button>

@@ -2,8 +2,12 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useStore } from '../store/appStore';
 import { colorMap } from '../utils/colors';
-import type { Task, Habit, Workout, Topic, ThemeColor } from '../store/types';
 import { formatDate } from '../utils/formatDate';
+import type { Task, Habit, Workout, Topic, ThemeColor } from '../store/types';
+<<<<<<< HEAD
+import { formatDate } from '../utils/formatDate';
+=======
+>>>>>>> 326c822 (UI improvements: remove charts and accents, add workouts to calendar, rename dates, format dates)
 import ProgressBar from '../components/ProgressBar';
 
 const today = () => new Date().toISOString().slice(0, 10);

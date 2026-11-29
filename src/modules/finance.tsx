@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../store/appStore';
 import FinanceChart from '../components/FinanceChart';
 import type { FinanceEntry } from '../store/types';
+import { formatDate } from '../utils/formatDate';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const fmtMoney = (n: number) => n.toLocaleString('ru-RU') + ' ₽';
@@ -103,7 +104,7 @@ export default function Finance() {
         {inPeriod.length === 0 && <p className="text-muted text-sm text-center py-4">Записей нет</p>}
         {[...inPeriod].sort((a: FinanceEntry, b: FinanceEntry) => b.date.localeCompare(a.date)).map((f: FinanceEntry) => (
           <div key={f.id} className="flex items-center gap-3 p-3 neo-raised text-sm">
-            <span className="text-[10px] font-bold text-muted w-12 shrink-0">{f.date.slice(5)}</span>
+            <span className="text-[10px] font-bold text-muted w-16 shrink-0">{formatDate(f.date)}</span>
             <span className={`flex-1 font-medium truncate ${f.type === 'income' ? 'text-green-600' : 'text-red-600'}`}>{f.source}</span>
             <span className={`font-bold shrink-0 ${f.type === 'income' ? 'text-green-600' : 'text-red-600'}`}>
               {f.type === 'income' ? '+' : '−'}{f.amount.toLocaleString('ru-RU')}
