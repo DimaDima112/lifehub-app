@@ -2,12 +2,8 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useStore } from '../store/appStore';
 import { colorMap } from '../utils/colors';
-import { formatDate } from '../utils/formatDate';
 import type { Task, Habit, Workout, Topic, ThemeColor } from '../store/types';
-<<<<<<< HEAD
 import { formatDate } from '../utils/formatDate';
-=======
->>>>>>> 326c822 (UI improvements: remove charts and accents, add workouts to calendar, rename dates, format dates)
 import ProgressBar from '../components/ProgressBar';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -144,7 +140,6 @@ export default function Planner() {
           const c = colorMap[h.color as ThemeColor];
           const count = h.logs[date] ?? 0;
           const streak = getStreak(h);
-          // Максимальное количество квадратиков (можно изменить, если есть цель на день)
           const maxSquares = h.dailyTarget > 1 ? h.dailyTarget : 5; 
 
           return (
@@ -153,7 +148,6 @@ export default function Planner() {
                 <span className="font-medium text-sm block truncate" style={{ color: c.hex }}>{h.name}</span>
                 {streak > 1 && <span className="text-[10px] text-orange-500 font-bold">🔥 {streak} дней подряд</span>}
                 
-                {/* Квадратики прогресса */}
                 <div className="flex gap-1 mt-1.5">
                   {Array.from({ length: maxSquares }).map((_, i) => (
                     <div 
