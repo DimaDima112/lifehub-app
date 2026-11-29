@@ -1,13 +1,13 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Topic, Task, Habit, Idea, FinanceEntry, ImportantDate, Workout, Attachment, Template, TemplateItem, WorkoutTemplate, Mood } from './types';
+import type { Topic, Task, Habit, Idea, FinanceEntry, ImportantDate, Workout, Attachment, Template, TemplateItem, WorkoutTemplate, Mood, Account, CategoryBudget, Goal, RecurringTransaction } from './types';
 
 interface AppState {
   theme: 'light' | 'dark';
   setTheme: (t: 'light' | 'dark') => void;
 
   topics: Topic[]; tasks: Task[]; habits: Habit[]; ideas: Idea[];
-  finances: FinanceEntry[]; dates: ImportantDate[]; workouts: Workout[];
+  finances: FinanceEntry[]; accounts: Account[]; budgets: CategoryBudget[]; goals: Goal[]; recurrences: RecurringTransaction[]; dates: ImportantDate[]; workouts: Workout[];
   templates: Template[]; workoutTemplates: WorkoutTemplate[];
   moods: Record<string, Mood>;
 
@@ -44,6 +44,10 @@ interface AppState {
   deleteIdeaComment: (ideaId: string, commentId: string) => void;
 
   addFinance: (f: Omit<FinanceEntry, 'id'>) => void;
+  addAccount: (a: Omit<Account, 'id'>) => void;
+  addBudget: (b: CategoryBudget) => void;
+  addGoal: (g: Omit<Goal, 'id'>) => void;
+  addRecurrence: (r: Omit<RecurringTransaction, 'id'>) => void;
   deleteFinance: (id: string) => void;
 
   addDate: (d: Omit<ImportantDate, 'id'>) => void;
@@ -86,7 +90,7 @@ export const useStore = create<AppState>()(
       },
 
       topics: [], tasks: [], habits: [], ideas: [],
-      finances: [], dates: [], workouts: [], templates: [], workoutTemplates: [], moods: {},
+      finances: [], accounts: [], budgets: [], goals: [], recurrences: [], dates: [], workouts: [], templates: [], workoutTemplates: [], moods: {},
 
       addTopic: (t) => set((s) => ({ topics: [...s.topics, { ...t, id: uid() }] })),
       updateTopic: (id, patch) =>
@@ -196,6 +200,10 @@ export const useStore = create<AppState>()(
         })),
 
       addFinance: (f) => set((s) => ({ finances: [...s.finances, { ...f, id: uid() }] })),
+      addAccount: (a) => set((s) => ({ accounts: [...s.accounts, { ...a, id: uid() }] })),
+      addBudget: (b) => set((s) => ({ budgets: [...s.budgets, b] })),
+      addGoal: (g) => set((s) => ({ goals: [...s.goals, { ...g, id: uid() }] })),
+      addRecurrence: (r) => set((s) => ({ recurrences: [...s.recurrences, { ...r, id: uid() }] })),
       deleteFinance: (id) => set((s) => ({ finances: s.finances.filter((f) => f.id !== id) })),
 
       addDate: (d) => set((s) => ({ dates: [...s.dates, { ...d, id: uid() }] })),

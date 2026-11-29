@@ -112,3 +112,30 @@ export interface Account {
   name: string;
   balance: number;
 }
+
+export interface Account {
+  id: string;
+  name: string;
+  balance: number;
+}
+
+export interface CategoryBudget {
+  category: string;
+  limit: number;
+}
+
+export interface Goal {
+  id: string;
+  name: string;
+  target: number;
+  current: number;
+}
+
+export interface RecurringTransaction {
+  id: string;
+  type: 'income' | 'expense';
+  amount: number;
+  source: string;
+  category?: string;
+  dayOfMonth: number;
+}
