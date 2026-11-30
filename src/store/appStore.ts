@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Topic, Task, Habit, Idea, FinanceEntry, ImportantDate, Workout, Attachment, Template, TemplateItem, WorkoutTemplate, Mood, Account, CategoryBudget, RecurringTransaction, Asset } from './types';
+import type { Topic, Task, Habit, Idea, FinanceEntry, ImportantDate, Workout, Attachment, Template, TemplateItem, WorkoutTemplate, Mood, Account, CategoryBudget, RecurringTransaction, Asset, AssetPayment } from './types';
 
 interface AppState {
   theme: 'light' | 'dark';
@@ -52,6 +52,8 @@ interface AppState {
   addBudget: (b: CategoryBudget) => void;
   addRecurrence: (r: Omit<RecurringTransaction, 'id'>) => void;
   addAsset: (a: Omit<Asset, 'id'>) => void;
+  updateAsset: (id: string, patch: Partial<Asset>) => void;
+  addAssetPayment: (id: string, payment: AssetPayment) => void;
   deleteAsset: (id: string) => void;
 
   addDate: (d: Omit<ImportantDate, 'id'>) => void;
@@ -175,7 +177,9 @@ export const useStore = create<AppState>()(
       deleteAccount: (id) => set((s) => ({ accounts: s.accounts.filter(a => a.id !== id) })),
       addBudget: (b) => set((s) => ({ budgets: [...s.budgets, b] })),
       addRecurrence: (r) => set((s) => ({ recurrences: [...s.recurrences, { ...r, id: uid() }] })),
-      addAsset: (a) => set((s) => ({ assets: [...s.assets, { ...a, id: uid() }] })),
+      addAsset: (a) => set((s) => ({ assets: [...s.assets, { ...a, id: uid(), payments: [] }] })),
+      updateAsset: (id, patch) => set((s) => ({ assets: s.assets.map(a => a.id === id ? { ...a, ...patch } : a) })),
+      addAssetPayment: (id, payment) => set((s) => ({ assets: s.assets.map(a => a.id === id ? { ...a, payments: [...(a.payments || []), payment] } : a) })),
       deleteAsset: (id) => set((s) => ({ assets: s.assets.filter(a => a.id !== id) })),
 
       addDate: (d) => set((s) => ({ dates: [...s.dates, { ...d, id: uid() }] })),

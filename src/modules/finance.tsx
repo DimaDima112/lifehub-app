@@ -26,11 +26,12 @@ export default function Finance() {
     finances, addFinance, deleteFinance, 
     accounts, addAccount, updateAccount, deleteAccount,
     budgets, addBudget, 
-    assets, addAsset, deleteAsset
+    assets, addAsset, updateAsset, deleteAsset, addAssetPayment
   } = useStore();
   
   const [tab, setTab] = useState<'overview' | 'accounts' | 'assets' | 'budgets'>('overview');
-  
+  const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
+
   const [type, setType] = useState<'income' | 'expense' | 'transfer'>('income');
   const [amount, setAmount] = useState('');
   const [source, setSource] = useState('');
@@ -56,11 +57,17 @@ export default function Finance() {
   const [accBal, setAccBal] = useState('');
   const [accCurrency, setAccCurrency] = useState('₽');
 
+  // Стейты для активов
   const [asName, setAsName] = useState('');
   const [asType, setAsType] = useState('other');
   const [asDesc, setAsDesc] = useState('');
   const [asValue, setAsValue] = useState('');
   const [asIncome, setAsIncome] = useState('');
+  const [editAssetId, setEditAssetId] = useState<string | null>(null);
+
+  // Стейты для помесячных выплат
+  const [payAmount, setPayAmount] = useState('');
+  const [payMonth, setPayMonth] = useState(today().slice(0, 7));
 
   const year = new Date().getFullYear();
   const inPeriod = useMemo(() => finances.filter(f => f.date.startsWith(String(year))), [finances]);
@@ -153,13 +160,53 @@ export default function Finance() {
     return Object.entries(byCat).map(([name, value]) => ({ name, value }));
   }, [inPeriod]);
 
+  const handleSaveAsset = () => {
+    if(!asName) return;
+    const assetData = { 
+      name: asName, 
+      type: asType as any, 
+      value: Number(asValue)||0, 
+      income: Number(asIncome)||0, 
+      currency: '₽',
+      description: asDesc
+    };
+
+    if (editAssetId) {
+      updateAsset(editAssetId, assetData);
+      setEditAssetId(null);
+      toast.success('Актив обновлен');
+    } else {
+      addAsset({ ...assetData, payments: [] });
+      toast.success('Актив добавлен');
+    }
+    setAsName(''); setAsValue(''); setAsIncome(''); setAsDesc('');
+  };
+
+  const startEditAsset = (a: Asset) => {
+    setEditAssetId(a.id);
+    setAsName(a.name);
+    setAsType(a.type);
+    setAsValue(String(a.value));
+    setAsIncome(String(a.income));
+    setAsDesc(a.description || '');
+  };
+
+  const handleAddPayment = () => {
+    if (!selectedAssetId || !payAmount) return;
+    addAssetPayment(selectedAssetId, { month: payMonth, amount: Number(payAmount) });
+    setPayAmount('');
+    toast.success('Выплата добавлена');
+  };
+
+  const selectedAsset = assets.find(a => a.id === selectedAssetId);
+
   return (
     <div className="p-4 pb-24">
       <h1 className="text-2xl font-bold mb-4 text-main tracking-tight">Финансы</h1>
 
       <div className="flex gap-1 mb-4 neo-inset p-1 rounded-xl overflow-x-auto no-scrollbar">
         {(['overview', 'accounts', 'assets', 'budgets'] as const).map(t => (
-          <button key={t} onClick={() => setTab(t)} className={`flex-1 px-3 py-1.5 text-sm font-bold rounded-lg transition-all whitespace-nowrap ${tab === t ? 'neo-raised text-main' : 'text-muted'}`}>
+          <button key={t} onClick={() => { setTab(t); setSelectedAssetId(null); }} className={`flex-1 px-3 py-1.5 text-sm font-bold rounded-lg transition-all whitespace-nowrap ${tab === t ? 'neo-raised text-main' : 'text-muted'}`}>
             {t === 'overview' ? 'Обзор' : t === 'accounts' ? 'Счета' : t === 'assets' ? 'Активы' : 'Бюджеты'}
           </button>
         ))}
@@ -336,10 +383,13 @@ export default function Finance() {
         </div>
       )}
 
-      {tab === 'assets' && (
+      {tab === 'assets' && !selectedAsset && (
         <div className="space-y-4">
           <div className="neo-inset p-4 space-y-2">
-            <p className="text-sm font-bold text-main uppercase">Новый актив</p>
+            <div className="flex justify-between items-center">
+              <p className="text-sm font-bold text-main uppercase">{editAssetId ? 'Редактировать актив' : 'Новый актив'}</p>
+              {editAssetId && <button onClick={() => { setEditAssetId(null); setAsName(''); setAsValue(''); setAsIncome(''); setAsDesc(''); }} className="text-xs text-red-500">Отмена</button>}
+            </div>
             <input className="w-full neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Название (например, Гараж)" value={asName} onChange={e => setAsName(e.target.value)} />
             <div className="flex gap-2">
               <select className="flex-1 neo-inset px-2 py-2 text-sm bg-white dark:bg-slate-800" value={asType} onChange={e => setAsType(e.target.value)}>
@@ -349,30 +399,86 @@ export default function Finance() {
             </div>
             <div className="flex gap-2">
               <input type="number" className="flex-1 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Доход в месяц, ₽" value={asIncome} onChange={e => setAsIncome(e.target.value)} />
-              <button className="neo-accent px-4 rounded-lg" onClick={() => {
-                if(!asName) return;
-                addAsset({ name: asName, type: asType as any, value: Number(asValue)||0, income: Number(asIncome)||0, currency: '₽' });
-                toast.success('Актив добавлен');
-                setAsName(''); setAsValue(''); setAsIncome('');
-              }}>+</button>
+              <button className="neo-accent px-4 rounded-lg" onClick={handleSaveAsset}>{editAssetId ? '✓' : '+'}</button>
             </div>
             <input className="w-full neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Описание (необяз.)" value={asDesc} onChange={e => setAsDesc(e.target.value)} />
           </div>
-          {assets.map((a: Asset) => (
-            <div key={a.id} className="flex justify-between items-center p-3 neo-raised">
-              <div>
-                <span className="font-bold text-main block">{a.name}</span>
-                <span className="text-[10px] text-muted uppercase">{assetTypes[a.type]?.label || 'Другое'}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="text-right">
-                  <span className="font-bold text-green-600 block">+{a.income} ₽/мес</span>
-                  <span className="text-[10px] text-muted">Стоимость: {a.value} ₽</span>
+          
+          {assets.map((a: Asset) => {
+            const yearlyIncome = a.income * 12;
+            const percent = a.value > 0 ? ((yearlyIncome / a.value) * 100).toFixed(1) : 0;
+            return (
+              <div key={a.id} className="flex justify-between items-center p-3 neo-raised cursor-pointer" onClick={() => setSelectedAssetId(a.id)}>
+                <div>
+                  <span className="font-bold text-main block">{a.name}</span>
+                  <span className="text-[10px] text-muted uppercase">{assetTypes[a.type]?.label || 'Другое'} • Доходность: {percent}%</span>
                 </div>
-                <button className="text-muted hover:text-red-500 w-7 h-7 flex items-center justify-center neo-btn" onClick={() => { if(confirm(`Удалить актив "${a.name}"?`)) { deleteAsset(a.id); toast.success('Актив удален'); } }}>✕</button>
+                <div className="flex items-center gap-2">
+                  <div className="text-right">
+                    <span className="font-bold text-green-600 block">+{a.income} ₽/мес</span>
+                    <span className="text-[10px] text-muted">Стоимость: {a.value} ₽</span>
+                  </div>
+                  <button className="text-muted hover:text-blue-500 w-7 h-7 flex items-center justify-center neo-btn" onClick={(e) => { e.stopPropagation(); startEditAsset(a); }}>✏️</button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {tab === 'assets' && selectedAsset && (
+        <div className="space-y-4">
+          <button onClick={() => setSelectedAssetId(null)} className="text-sm text-blue-600 mb-2">← Назад к активам</button>
+          <div className="neo-raised p-4">
+            <div className="flex justify-between items-start mb-4">
+              <div>
+                <h2 className="text-xl font-bold text-main">{selectedAsset.name}</h2>
+                <span className="text-xs text-muted uppercase">{assetTypes[selectedAsset.type]?.label}</span>
+              </div>
+              <button onClick={() => { if(confirm('Удалить актив?')) { deleteAsset(selectedAsset.id); setSelectedAssetId(null); } }} className="text-red-500 text-sm">Удалить</button>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-2 mb-4">
+              <div className="neo-inset p-2 text-center">
+                <p className="text-[10px] text-muted uppercase">Стоимость</p>
+                <p className="font-bold">{fmtMoney(selectedAsset.value)}</p>
+              </div>
+              <div className="neo-inset p-2 text-center">
+                <p className="text-[10px] text-muted uppercase">Доходность</p>
+                <p className="font-bold text-green-600">
+                  {selectedAsset.value > 0 ? ((selectedAsset.income * 12 / selectedAsset.value) * 100).toFixed(1) : 0}% годовых
+                </p>
               </div>
             </div>
-          ))}
+
+            <div className="flex gap-2 mb-4">
+              <input type="month" className="neo-inset px-2 py-2 text-sm bg-white dark:bg-slate-800 flex-1" value={payMonth} onChange={e => setPayMonth(e.target.value)} />
+              <input type="number" className="neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800 flex-1" placeholder="Сумма выплаты" value={payAmount} onChange={e => setPayAmount(e.target.value)} />
+              <button className="neo-accent px-4 rounded-lg" onClick={handleAddPayment}>+</button>
+            </div>
+
+            <div className="w-full overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead>
+                  <tr className="border-b dark:border-slate-600">
+                    <th className="py-2 text-muted font-bold uppercase text-[10px]">Месяц</th>
+                    <th className="py-2 text-muted font-bold uppercase text-[10px] text-right">Выплата</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(selectedAsset.payments || []).length === 0 && (
+                    <tr><td colSpan={2} className="text-center py-4 text-muted">Выплат пока нет</td></tr>
+                  )}
+                  {(selectedAsset.payments || []).slice().sort((a,b) => b.month.localeCompare(a.month)).map((p, i) => (
+                    <tr key={i} className="border-b dark:border-slate-700 last:border-0">
+                      <td className="py-2">{p.month.split('-').reverse().join('.')}</td>
+                      <td className="py-2 text-right font-bold text-green-600">+{fmtMoney(p.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       )}
 

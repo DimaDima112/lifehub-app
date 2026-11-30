@@ -139,3 +139,8 @@ export interface Asset {
   income: number;
   currency: string;
 }
+
+export interface AssetPayment {
+  month: string; // YYYY-MM
+  amount: number;
+}
