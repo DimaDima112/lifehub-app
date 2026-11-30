@@ -130,6 +130,11 @@ export interface RecurringTransaction {
 
 export type AssetType = 'real_estate' | 'bank' | 'transport' | 'business' | 'other';
 
+export interface AssetPayment {
+  month: string;
+  amount: number;
+}
+
 export interface Asset {
   id: string;
   name: string;
@@ -138,9 +143,5 @@ export interface Asset {
   value: number;
   income: number;
   currency: string;
-}
-
-export interface AssetPayment {
-  month: string; // YYYY-MM
-  amount: number;
+  payments?: AssetPayment[];
 }
