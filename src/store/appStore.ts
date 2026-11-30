@@ -1,13 +1,13 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Topic, Task, Habit, Idea, FinanceEntry, ImportantDate, Workout, Attachment, Template, TemplateItem, WorkoutTemplate, Mood, Account, CategoryBudget, Goal, RecurringTransaction } from './types';
+import type { Topic, Task, Habit, Idea, FinanceEntry, ImportantDate, Workout, Attachment, Template, TemplateItem, WorkoutTemplate, Mood, Account, CategoryBudget, Goal, RecurringTransaction, Asset } from './types';
 
 interface AppState {
   theme: 'light' | 'dark';
   setTheme: (t: 'light' | 'dark') => void;
 
   topics: Topic[]; tasks: Task[]; habits: Habit[]; ideas: Idea[];
-  finances: FinanceEntry[]; accounts: Account[]; budgets: CategoryBudget[]; goals: Goal[]; recurrences: RecurringTransaction[];
+  finances: FinanceEntry[]; accounts: Account[]; budgets: CategoryBudget[]; goals: Goal[]; recurrences: RecurringTransaction[]; assets: Asset[];
   dates: ImportantDate[]; workouts: Workout[];
   templates: Template[]; workoutTemplates: WorkoutTemplate[];
   moods: Record<string, Mood>;
@@ -54,6 +54,8 @@ interface AppState {
   updateGoal: (id: string, patch: Partial<Goal>) => void;
   deleteGoal: (id: string) => void;
   addRecurrence: (r: Omit<RecurringTransaction, 'id'>) => void;
+  addAsset: (a: Omit<Asset, 'id'>) => void;
+  deleteAsset: (id: string) => void;
 
   addDate: (d: Omit<ImportantDate, 'id'>) => void;
   updateDate: (id: string, patch: Partial<ImportantDate>) => void;
@@ -95,7 +97,7 @@ export const useStore = create<AppState>()(
       },
 
       topics: [], tasks: [], habits: [], ideas: [],
-      finances: [], accounts: [], budgets: [], goals: [], recurrences: [],
+      finances: [], accounts: [], budgets: [], goals: [], recurrences: [], assets: [],
       dates: [], workouts: [], templates: [], workoutTemplates: [], moods: {},
 
       addTopic: (t) => set((s) => ({ topics: [...s.topics, { ...t, id: uid() }] })),
@@ -215,6 +217,8 @@ export const useStore = create<AppState>()(
       updateGoal: (id, patch) => set((s) => ({ goals: s.goals.map(g => g.id === id ? { ...g, ...patch } : g) })),
       deleteGoal: (id) => set((s) => ({ goals: s.goals.filter(g => g.id !== id) })),
       addRecurrence: (r) => set((s) => ({ recurrences: [...s.recurrences, { ...r, id: uid() }] })),
+      addAsset: (a) => set((s) => ({ assets: [...s.assets, { ...a, id: uid() }] })),
+      deleteAsset: (id) => set((s) => ({ assets: s.assets.filter(a => a.id !== id) })),
 
       addDate: (d) => set((s) => ({ dates: [...s.dates, { ...d, id: uid() }] })),
       updateDate: (id, patch) =>

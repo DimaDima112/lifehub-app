@@ -139,3 +139,15 @@ export interface RecurringTransaction {
   category?: string;
   dayOfMonth: number;
 }
+
+export type AssetType = 'real_estate' | 'bank' | 'transport' | 'business' | 'other';
+
+export interface Asset {
+  id: string;
+  name: string;
+  type: AssetType;
+  description?: string;
+  value: number; // Стоимость актива
+  income: number; // Доход в месяц
+  currency: string;
+}

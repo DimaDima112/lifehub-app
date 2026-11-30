@@ -5,8 +5,10 @@ import { colorMap } from '../utils/colors';
 import type { Task, Habit, Workout, Topic, ThemeColor } from '../store/types';
 import { formatDate } from '../utils/formatDate';
 import ProgressBar from '../components/ProgressBar';
+import VoiceInput from '../components/VoiceInput';
 
 const today = () => new Date().toISOString().slice(0, 10);
+const priorityVal: Record<string, number> = { high: 3, medium: 2, low: 1, '': 0 };
 
 export default function Planner() {
   const { date: urlDate } = useParams();
@@ -44,7 +46,11 @@ export default function Planner() {
     }
   }, [selectedTask]);
 
-  const dayTasks = tasks.filter((t: Task) => !t.dueDate || t.dueDate === date);
+  // Сортировка задач по приоритету
+  const dayTasks = tasks
+    .filter((t: Task) => !t.dueDate || t.dueDate === date)
+    .sort((a: Task, b: Task) => priorityVal[b.priority || ''] - priorityVal[a.priority || '']);
+
   const dayWorkouts = workouts.filter((w: Workout) => w.date === date);
 
   const activeTasks = dayTasks.filter((t: Task) => !t.done);
@@ -178,13 +184,25 @@ export default function Planner() {
         {activeTasks.map((t: Task) => {
           const topic = topics.find((tp: Topic) => tp.id === t.topicId);
           const c = topic ? colorMap[topic.color as ThemeColor] : colorMap.blue;
+          
+          // Цвет и иконка приоритета
+          let pColor = '';
+          let pText = '';
+          if (t.priority === 'high') { pColor = 'bg-red-500'; pText = '!!'; }
+          if (t.priority === 'medium') { pColor = 'bg-yellow-500'; pText = '!'; }
+
           return (
-            <div key={t.id} className="flex items-center gap-3 p-3 neo-raised cursor-pointer" onClick={() => setSelectedTask(t)}>
+            <div key={t.id} className="flex items-center gap-3 p-3 neo-raised cursor-pointer relative overflow-hidden" onClick={() => setSelectedTask(t)}>
+              {t.priority && <div className={`absolute left-0 top-0 bottom-0 w-1 ${pColor}`} />}
+              
               <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-center">
                 <input type="checkbox" className="w-5 h-5 rounded accent-blue-600 cursor-pointer" onChange={() => toggleTask(t.id)} />
               </div>
               <div className="flex-1 min-w-0">
-                <span className="text-sm font-medium text-main block truncate">{t.title}</span>
+                <div className="flex items-center gap-1">
+                  {t.priority && <span className={`text-[10px] font-bold text-white px-1 rounded-sm ${pColor}`}>{pText}</span>}
+                  <span className="text-sm font-medium text-main block truncate">{t.title}</span>
+                </div>
                 {t.subtasks.length > 0 && <span className="text-[10px] text-muted">{t.subtasks.filter((s: any) => s.done).length}/{t.subtasks.length} подзадач</span>}
               </div>
               {topic && <span className="text-[10px] font-bold px-2 py-1 rounded-md text-white shadow-sm shrink-0" style={{ backgroundColor: c.hex }}>{topic.name}</span>}
@@ -290,7 +308,10 @@ export default function Planner() {
                   </div>
                   <div>
                     <label className="text-[10px] font-bold text-muted uppercase mb-1 block">Пометки / Описание</label>
-                    <textarea className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" rows={3} value={editNotes} onChange={e => setEditNotes(e.target.value)} />
+                    <div className="flex gap-2 items-start">
+                      <textarea className="flex-1 min-w-0 neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" rows={3} value={editNotes} onChange={e => setEditNotes(e.target.value)} />
+                      <VoiceInput onResult={(text: string) => setEditNotes(prev => prev ? prev + ' ' + text : text)} />
+                    </div>
                   </div>
                   <div className="flex gap-2">
                     <button className="flex-1 neo-accent py-2 rounded-lg text-sm" onClick={handleSaveEdit}>Сохранить</button>
