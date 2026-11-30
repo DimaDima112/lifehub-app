@@ -260,6 +260,6 @@ export const useStore = create<AppState>()(
       
       setMood: (date, mood) => set((s) => ({ moods: { ...s.moods, [date]: mood } })),
     }),
-    { name: 'lifehub-local-v3' }
+    { name: 'lifehub-local-v4' }
   )
 );
