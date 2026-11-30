@@ -94,114 +94,79 @@ export const useStore = create<AppState>()(
       },
 
       topics: [], tasks: [], habits: [], ideas: [],
+      finances: [], accounts: [], budgets: [], recurrences: [], assets: [],
       dates: [], workouts: [], templates: [], workoutTemplates: [], moods: {},
 
       addTopic: (t) => set((s) => ({ topics: [...s.topics, { ...t, id: uid() }] })),
-      updateTopic: (id, patch) =>
-        set((s) => ({ topics: s.topics.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
-      deleteTopic: (id) =>
-        set((s) => ({
-          topics: s.topics.filter((t) => t.id !== id),
-          tasks: s.tasks.filter((t) => t.topicId !== id),
-          ideas: s.ideas.filter((i) => i.topicId !== id),
-        })),
+      updateTopic: (id, patch) => set((s) => ({ topics: s.topics.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
+      deleteTopic: (id) => set((s) => ({
+        topics: s.topics.filter((t) => t.id !== id),
+        tasks: s.tasks.filter((t) => t.topicId !== id),
+        ideas: s.ideas.filter((i) => i.topicId !== id),
+      })),
 
       addTask: (t) => set((s) => ({ tasks: [...s.tasks, { ...t, id: uid() }] })),
       addQuickTask: (topicId, title, date) => set((s) => ({ tasks: [...s.tasks, { id: uid(), topicId, title, done: false, dueDate: date, subtasks: [], attachments: [] }] })),
-      updateTask: (id, patch) =>
-        set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
+      updateTask: (id, patch) => set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
       deleteTask: (id) => set((s) => ({ tasks: s.tasks.filter((t) => t.id !== id) })),
-      toggleTask: (id) =>
-        set((s) => {
-          const task = s.tasks.find((t) => t.id === id);
-          if (!task) return {};
-          const willDone = !task.done;
-          if (willDone && task.recurrence && task.recurrence !== 'none' && task.dueDate) {
-            const next: Task = {
-              ...task, id: uid(), done: false,
-              subtasks: task.subtasks.map((st) => ({ ...st, id: uid(), done: false })),
-              dueDate: shiftDate(task.dueDate, task.recurrence),
-            };
-            return { tasks: s.tasks.map((t) => (t.id === id ? { ...t, done: true } : t)).concat(next) };
-          }
-          return { tasks: s.tasks.map((t) => (t.id === id ? { ...t, done: willDone } : t)) };
-        }),
-      archiveTask: (id) =>
-        set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, done: true } : t)) })),
-      restoreTask: (id) =>
-        set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, done: false } : t)) })),
+      toggleTask: (id) => set((s) => {
+        const task = s.tasks.find((t) => t.id === id);
+        if (!task) return {};
+        const willDone = !task.done;
+        if (willDone && task.recurrence && task.recurrence !== 'none' && task.dueDate) {
+          const next: Task = {
+            ...task, id: uid(), done: false,
+            subtasks: task.subtasks.map((st) => ({ ...st, id: uid(), done: false })),
+            dueDate: shiftDate(task.dueDate, task.recurrence),
+          };
+          return { tasks: s.tasks.map((t) => (t.id === id ? { ...t, done: true } : t)).concat(next) };
+        }
+        return { tasks: s.tasks.map((t) => (t.id === id ? { ...t, done: willDone } : t)) };
+      }),
+      archiveTask: (id) => set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, done: true } : t)) })),
+      restoreTask: (id) => set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, done: false } : t)) })),
 
-      addSubtask: (taskId, title) =>
-        set((s) => ({
-          tasks: s.tasks.map((t) =>
-            t.id === taskId ? { ...t, subtasks: [...t.subtasks, { id: uid(), title, done: false }] } : t
-          ),
-        })),
-      toggleSubtask: (taskId, subId) =>
-        set((s) => ({
-          tasks: s.tasks.map((t) =>
-            t.id === taskId
-              ? { ...t, subtasks: t.subtasks.map((st) => st.id === subId ? { ...st, done: !st.done } : st) }
-              : t
-          ),
-        })),
-      deleteSubtask: (taskId, subId) =>
-        set((s) => ({
-          tasks: s.tasks.map((t) =>
-            t.id === taskId ? { ...t, subtasks: t.subtasks.filter((st) => st.id !== subId) } : t
-          ),
-        })),
+      addSubtask: (taskId, title) => set((s) => ({
+        tasks: s.tasks.map((t) => t.id === taskId ? { ...t, subtasks: [...t.subtasks, { id: uid(), title, done: false }] } : t),
+      })),
+      toggleSubtask: (taskId, subId) => set((s) => ({
+        tasks: s.tasks.map((t) => t.id === taskId ? { ...t, subtasks: t.subtasks.map((st) => st.id === subId ? { ...st, done: !st.done } : st) } : t),
+      })),
+      deleteSubtask: (taskId, subId) => set((s) => ({
+        tasks: s.tasks.map((t) => t.id === taskId ? { ...t, subtasks: t.subtasks.filter((st) => st.id !== subId) } : t),
+      })),
 
-      addAttachment: (taskId, att) =>
-        set((s) => ({
-          tasks: s.tasks.map((t) =>
-            t.id === taskId ? { ...t, attachments: [...t.attachments, { ...att, id: uid() }] } : t
-          ),
-        })),
-      deleteAttachment: (taskId, attId) =>
-        set((s) => ({
-          tasks: s.tasks.map((t) =>
-            t.id === taskId ? { ...t, attachments: t.attachments.filter((a) => a.id !== attId) } : t
-          ),
-        })),
+      addAttachment: (taskId, att) => set((s) => ({
+        tasks: s.tasks.map((t) => t.id === taskId ? { ...t, attachments: [...t.attachments, { ...att, id: uid() }] } : t),
+      })),
+      deleteAttachment: (taskId, attId) => set((s) => ({
+        tasks: s.tasks.map((t) => t.id === taskId ? { ...t, attachments: t.attachments.filter((a) => a.id !== attId) } : t),
+      })),
 
       addHabit: (h) => set((s) => ({ habits: [...s.habits, { ...h, id: uid() }] })),
       deleteHabit: (id) => set((s) => ({ habits: s.habits.filter((h) => h.id !== id) })),
-      logHabit: (id, date, delta) =>
-        set((s) => ({
-          habits: s.habits.map((h) => {
-            if (h.id !== id) return h;
-            const current = h.logs[date] ?? 0;
-            return { ...h, logs: { ...h.logs, [date]: Math.max(0, current + delta) } };
-          }),
-        })),
+      logHabit: (id, date, delta) => set((s) => ({
+        habits: s.habits.map((h) => {
+          if (h.id !== id) return h;
+          const current = h.logs[date] ?? 0;
+          return { ...h, logs: { ...h.logs, [date]: Math.max(0, current + delta) } };
+        }),
+      })),
 
       addIdea: (i) => set((s) => ({ ideas: [...s.ideas, { ...i, id: uid(), comments: i.comments || [] }] })),
-      updateIdea: (id, patch) =>
-        set((s) => ({ ideas: s.ideas.map((i) => (i.id === id ? { ...i, ...patch } : i)) })),
-      updateIdeaInfo: (id, title, desc, topicId) =>
-        set((s) => ({ ideas: s.ideas.map((i) => (i.id === id ? { ...i, title, description: desc, topicId } : i)) })),
+      updateIdea: (id, patch) => set((s) => ({ ideas: s.ideas.map((i) => (i.id === id ? { ...i, ...patch } : i)) })),
+      updateIdeaInfo: (id, title, desc, topicId) => set((s) => ({ ideas: s.ideas.map((i) => (i.id === id ? { ...i, title, description: desc, topicId } : i)) })),
       deleteIdea: (id) => set((s) => ({ ideas: s.ideas.filter((i) => i.id !== id) })),
-      addIdeaPhoto: (id, url) =>
-        set((s) => ({ ideas: s.ideas.map((i) => (i.id === id ? { ...i, photos: [...i.photos, url] } : i)) })),
-      deleteIdeaPhoto: (id, index) =>
-        set((s) => ({
-          ideas: s.ideas.map((i) => (i.id === id ? { ...i, photos: i.photos.filter((_, idx) => idx !== index) } : i)),
-        })),
-      addIdeaComment: (ideaId, text) =>
-        set((s) => ({
-          ideas: s.ideas.map((i) =>
-            i.id === ideaId
-              ? { ...i, comments: [...(i.comments || []), { id: uid(), text, date: new Date().toISOString().slice(0, 10) }] }
-              : i
-          ),
-        })),
-      deleteIdeaComment: (ideaId, commentId) =>
-        set((s) => ({
-          ideas: s.ideas.map((i) =>
-            i.id === ideaId ? { ...i, comments: (i.comments || []).filter((c) => c.id !== commentId) } : i
-          ),
-        })),
+      addIdeaPhoto: (id, url) => set((s) => ({ ideas: s.ideas.map((i) => (i.id === id ? { ...i, photos: [...i.photos, url] } : i)) })),
+      deleteIdeaPhoto: (id, index) => set((s) => ({
+        ideas: s.ideas.map((i) => (i.id === id ? { ...i, photos: i.photos.filter((_, idx) => idx !== index) } : i)),
+      })),
+      addIdeaComment: (ideaId, text) => set((s) => ({
+        ideas: s.ideas.map((i) => i.id === ideaId ? { ...i, comments: [...(i.comments || []), { id: uid(), text, date: new Date().toISOString().slice(0, 10) }] } : i),
+      })),
+      deleteIdeaComment: (ideaId, commentId) => set((s) => ({
+        ideas: s.ideas.map((i) => i.id === ideaId ? { ...i, comments: (i.comments || []).filter((c) => c.id !== commentId) } : i),
+      })),
 
       addFinance: (f) => set((s) => ({ finances: [...s.finances, { ...f, id: uid() }] })),
       deleteFinance: (id) => set((s) => ({ finances: s.finances.filter((f) => f.id !== id) })),
@@ -214,13 +179,11 @@ export const useStore = create<AppState>()(
       deleteAsset: (id) => set((s) => ({ assets: s.assets.filter(a => a.id !== id) })),
 
       addDate: (d) => set((s) => ({ dates: [...s.dates, { ...d, id: uid() }] })),
-      updateDate: (id, patch) =>
-        set((s) => ({ dates: s.dates.map((d) => (d.id === id ? { ...d, ...patch } : d)) })),
+      updateDate: (id, patch) => set((s) => ({ dates: s.dates.map((d) => (d.id === id ? { ...d, ...patch } : d)) })),
       deleteDate: (id) => set((s) => ({ dates: s.dates.filter((d) => d.id !== id) })),
 
       addWorkout: (w) => set((s) => ({ workouts: [...s.workouts, { ...w, id: uid() }] })),
-      toggleWorkout: (id) =>
-        set((s) => ({ workouts: s.workouts.map((w) => (w.id === id ? { ...w, done: !w.done } : w)) })),
+      toggleWorkout: (id) => set((s) => ({ workouts: s.workouts.map((w) => (w.id === id ? { ...w, done: !w.done } : w)) })),
       deleteWorkout: (id) => set((s) => ({ workouts: s.workouts.filter((w) => w.id !== id) })),
 
       addTemplate: (t) => set((s) => ({ templates: [...s.templates, { ...t, id: uid() }] })),
@@ -241,7 +204,6 @@ export const useStore = create<AppState>()(
       addWorkoutTemplate: (t) => set((s) => ({ workoutTemplates: [...s.workoutTemplates, { ...t, id: uid() }] })),
       deleteWorkoutTemplate: (id) => set((s) => ({ workoutTemplates: s.workoutTemplates.filter((t) => t.id !== id) })),
       updateWorkoutTemplate: (id, patch) => set((s) => ({ workoutTemplates: s.workoutTemplates.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
-      
       applyWorkoutTemplate: (id, date) => {
         const tpl = get().workoutTemplates.find((t) => t.id === id);
         if (!tpl) return;
@@ -253,6 +215,6 @@ export const useStore = create<AppState>()(
       
       setMood: (date, mood) => set((s) => ({ moods: { ...s.moods, [date]: mood } })),
     }),
-    { name: 'lifehub-local-v4' }
+    { name: 'lifehub-local-v5' }
   )
 );

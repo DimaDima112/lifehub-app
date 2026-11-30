@@ -154,10 +154,6 @@ export default function Finance() {
     return Object.entries(byCat).map(([name, value]) => ({ name, value }));
   }, [inPeriod]);
 
-  const totalBudget = budgets.reduce((s, b) => s + b.limit, 0);
-  const monthExpense = inPeriod.filter(f => f.date.startsWith(today().slice(0, 7)) && f.type === 'expense').reduce((s, f) => s + f.amount, 0);
-  const budgetPercent = totalBudget > 0 ? Math.min(100, Math.round((monthExpense / totalBudget) * 100)) : 0;
-
   return (
     <div className="p-4 pb-24">
       <h1 className="text-2xl font-bold mb-4 text-main tracking-tight">Финансы</h1>
@@ -207,7 +203,7 @@ export default function Finance() {
                 <div className="flex gap-2">
                   <select className="flex-1 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" value={fromAcc} onChange={e => setFromAcc(e.target.value)}>
                     <option value="">Откуда (Счет)</option>
-                    {accounts.map(a => <option key={a.id} value={a.id}>{a.name} ({a.balance} ₽)</option>)}
+                    {accounts.map(a => <option key={a.id} value={a.id}>{a.name} ({a.balance} {a.currency})</option>)}
                   </select>
                   <select className="flex-1 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" value={toAcc} onChange={e => setToAcc(e.target.value)}>
                     <option value="">Куда (Счет)</option>

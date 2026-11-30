@@ -111,24 +111,12 @@ export interface Account {
   id: string;
   name: string;
   balance: number;
-}
-
-export interface Account {
-  id: string;
-  name: string;
-  balance: number;
+  currency: string;
 }
 
 export interface CategoryBudget {
   category: string;
   limit: number;
-}
-
-export interface Goal {
-  id: string;
-  name: string;
-  target: number;
-  current: number;
 }
 
 export interface RecurringTransaction {
@@ -138,18 +126,6 @@ export interface RecurringTransaction {
   source: string;
   category?: string;
   dayOfMonth: number;
-}
-
-export type AssetType = 'real_estate' | 'bank' | 'transport' | 'business' | 'other';
-
-export interface Asset {
-  id: string;
-  name: string;
-  type: AssetType;
-  description?: string;
-  value: number; // Стоимость актива
-  income: number; // Доход в месяц
-  currency: string;
 }
 
 export type AssetType = 'real_estate' | 'bank' | 'transport' | 'business' | 'other';
