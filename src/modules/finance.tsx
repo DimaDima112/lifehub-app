@@ -39,7 +39,6 @@ export default function Finance() {
   
   const [fromAcc, setFromAcc] = useState('');
   const [toAcc, setToAcc] = useState('');
-  const [toGoal, setToGoal] = useState('');
 
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'income' | 'expense'>('all');
