@@ -129,16 +129,7 @@ export default function Planner() {
       
       <ProgressBar done={dayTasks.filter(t => t.done).length + dayWorkouts.filter(w => w.done).length} total={dayTasks.length + dayWorkouts.length} />
 
-      <div className="flex justify-between items-center mb-4 mt-2">
-        <p className="text-xs font-bold text-muted uppercase tracking-wide">Настроение на день</p>
-        <div className="flex gap-2">
-          {(['sad', 'neutral', 'happy'] as const).map(m => (
-            <button key={m} onClick={() => setMood(date, m)} className={`w-10 h-10 rounded-full text-xl neo-btn ${moods[date] === m ? 'neo-primary ring-2 ring-blue-400' : ''}`}>
-              {m === 'sad' ? '😞' : m === 'neutral' ? '😐' : '😃'}
-            </button>
-          ))}
-        </div>
-      </div>
+      
 
       <h2 className="font-bold text-sm mb-2 text-main uppercase tracking-wide">Привычки</h2>
       <div className="space-y-2 mb-6">
