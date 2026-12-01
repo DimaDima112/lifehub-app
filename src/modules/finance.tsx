@@ -347,7 +347,7 @@ export default function Finance() {
         <div className="space-y-4">
           <button onClick={() => setSelectedAssetId(null)} className="text-sm text-blue-600 mb-2">← Назад</button>
           <div className="neo-raised p-4">
-            <h2 className="text-xl font-bold text-main mb-1">{selectedAsset.name}</h2>
+            <div className="flex justify-between items-center mb-1"><h2 className="text-xl font-bold text-main">{selectedAsset.name}</h2><button onClick={() => { if(confirm('Удалить актив?')) { deleteAsset(selectedAsset.id); setSelectedAssetId(null); } }} className="text-red-500 text-xs font-bold">Удалить</button></div>
             <p className="text-xs text-muted uppercase mb-4">{assetTypes[selectedAsset.type]?.label} • Стоимость: {fmtMoney(selectedAsset.value)}</p>
             
             <div className="flex gap-1 mb-4 bg-gray-100 dark:bg-slate-800 p-1 rounded-lg">
