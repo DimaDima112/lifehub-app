@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useStore } from '../store/appStore';
+import { fmtMoney } from '../utils/financeUtils';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { toast } from 'sonner';
 import type { FinanceEntry, Account, Asset } from '../store/types';
@@ -20,7 +21,7 @@ export default function Finance() {
     finances, addFinance, deleteFinance, 
     accounts, addAccount, updateAccount, deleteAccount,
     categories, addCategory, deleteCategory, budgets, addBudget, 
-    assets, addAsset, updateAsset, addAssetPaymentPayment
+    assets, addAsset, updateAsset, deleteAsset, addAssetPayment, deleteAssetPayment
   } = useStore();
   
   const [tab, setTab] = useState<'overview' | 'accounts' | 'assets' | 'budgets' | 'categories'>('overview');
@@ -77,12 +78,8 @@ export default function Finance() {
     return inPeriod
       .filter(f => filterType === 'all' || f.type === filterType)
       .filter(f => f.source.toLowerCase().includes(search.toLowerCase()))
-      .sort((a, b) => {
-        if (sortMode === 'date-desc') return b.date.localeCompare(a.date);
-        if (sortMode === 'date-asc') return a.date.localeCompare(b.date);
-        return b.amount - a.amount;
-      });
-  }, [inPeriod, filterType, search, sortMode]);
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }, [inPeriod, filterType, search]);
 
   const grouped = useMemo(() => {
     const groups: Record<string, FinanceEntry[]> = {};
