@@ -23,13 +23,16 @@ interface AppState {
   addAccount: (a: Omit<Account, 'id'>) => void; updateAccount: (id: string, patch: Partial<Account>) => void; deleteAccount: (id: string) => void;
   addCategory: (c: Omit<Category, 'id'>) => void; deleteCategory: (id: string) => void;
   addBudget: (b: CategoryBudget) => void;
-  addAsset: (a: Omit<Asset, 'id'>) => void; updateAsset: (id: string, patch: Partial<Asset>) => void; deleteAsset: (id: string) => void; addAssetPayment: (id: string, payment: Omit<Asset['payments'][0], 'id'>) => void; deleteAssetPayment: (assetId: string, paymentId: string) => void;
+  addAsset: (a: Omit<Asset, 'id'>) => void; updateAsset: (id: string, patch: Partial<Asset>) => void; deleteAsset: (id: string) => void; addAssetPayment: (id: string, payment: Omit<AssetPayment, 'id'>) => void; deleteAssetPayment: (assetId: string, paymentId: string) => void;
   addDate: (d: Omit<ImportantDate, 'id'>) => void; updateDate: (id: string, patch: Partial<ImportantDate>) => void; deleteDate: (id: string) => void;
   addWorkout: (w: Omit<Workout, 'id'>) => void; toggleWorkout: (id: string) => void; deleteWorkout: (id: string) => void;
   addTemplate: (t: Omit<Template, 'id'>) => void; deleteTemplate: (id: string) => void; applyTemplate: (id: string, date?: string) => void;
   addWorkoutTemplate: (t: Omit<WorkoutTemplate, 'id'>) => void; deleteWorkoutTemplate: (id: string) => void; updateWorkoutTemplate: (id: string, patch: Partial<WorkoutTemplate>) => void; applyWorkoutTemplate: (id: string, date: string) => void;
   setMood: (date: string, mood: Mood) => void;
 }
+
+// Убираем проблему с типом AssetPayment, импортируя его напрямую
+import type { AssetPayment } from './types';
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -126,6 +129,6 @@ export const useStore = create<AppState>()(
       },
       setMood: (date, mood) => set((s) => ({ moods: { ...s.moods, [date]: mood } })),
     }),
-    { name: 'lifehub-local-v6' }
+    { name: 'lifehub-local-v7' }
   )
 );

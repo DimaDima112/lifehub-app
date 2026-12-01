@@ -17,7 +17,7 @@ export default function Planner() {
 
   const { 
     topics, tasks, toggleTask, habits, logHabit, workouts, toggleWorkout, 
-    updateTask, deleteTask, addQuickTask, addSubtask, deleteSubtask, moods, setMood
+    updateTask, deleteTask, addQuickTask, addSubtask, deleteSubtask
   } = useStore();
   
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
