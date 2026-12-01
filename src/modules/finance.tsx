@@ -1,6 +1,5 @@
 import { useState, useMemo } from 'react';
 import { useStore } from '../store/appStore';
-import { fmtMoney, exportCSV } from '../utils/financeUtils';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { toast } from 'sonner';
 import type { FinanceEntry, Account, Asset } from '../store/types';
@@ -21,7 +20,7 @@ export default function Finance() {
     finances, addFinance, deleteFinance, 
     accounts, addAccount, updateAccount, deleteAccount,
     categories, addCategory, deleteCategory, budgets, addBudget, 
-    assets, addAsset, updateAsset, deleteAsset, addAssetPayment, deleteAssetPayment
+    assets, addAsset, updateAsset, addAssetPaymentPayment
   } = useStore();
   
   const [tab, setTab] = useState<'overview' | 'accounts' | 'assets' | 'budgets' | 'categories'>('overview');
@@ -41,7 +40,6 @@ export default function Finance() {
 
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'income' | 'expense'>('all');
-  const [sortMode, setSortMode] = useState<'date-desc' | 'date-asc' | 'amount-desc'>('date-desc');
   const [editId, setEditId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
