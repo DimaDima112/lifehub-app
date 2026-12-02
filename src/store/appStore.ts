@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Topic, Task, Habit, Idea, FinanceEntry, ImportantDate, Workout, Attachment, Template, TemplateItem, WorkoutTemplate, Mood, Account, CategoryBudget, Asset, Category } from './types';
+import type { Topic, Task, Habit, Idea, FinanceEntry, ImportantDate, Workout, Attachment, Template, TemplateItem, WorkoutTemplate, Mood, Account, CategoryBudget, Asset, Category, AssetPayment } from './types';
 
 interface AppState {
   theme: 'light' | 'dark'; setTheme: (t: 'light' | 'dark') => void;
@@ -21,7 +21,7 @@ interface AppState {
   addAccount: (a: Omit<Account, 'id'>) => void; updateAccount: (id: string, patch: Partial<Account>) => void; deleteAccount: (id: string) => void;
   addCategory: (c: Omit<Category, 'id'>) => void; deleteCategory: (id: string) => void;
   addBudget: (b: CategoryBudget) => void;
-  addAsset: (a: Omit<Asset, 'id'>) => void; updateAsset: (id: string, patch: Partial<Asset>) => void; deleteAsset: (id: string) => void; addAssetPayment: (id: string, payment: Omit<Asset['payments'][0], 'id'>) => void; deleteAssetPayment: (assetId: string, paymentId: string) => void;
+  addAsset: (a: Omit<Asset, 'id'>) => void; updateAsset: (id: string, patch: Partial<Asset>) => void; deleteAsset: (id: string) => void; addAssetPayment: (id: string, payment: Omit<AssetPayment, 'id'>) => void; deleteAssetPayment: (assetId: string, paymentId: string) => void;
   addDate: (d: Omit<ImportantDate, 'id'>) => void; updateDate: (id: string, patch: Partial<ImportantDate>) => void; deleteDate: (id: string) => void;
   addWorkout: (w: Omit<Workout, 'id'>) => void; toggleWorkout: (id: string) => void; deleteWorkout: (id: string) => void;
   addTemplate: (t: Omit<Template, 'id'>) => void; deleteTemplate: (id: string) => void; applyTemplate: (id: string, date?: string) => void;
@@ -85,6 +85,7 @@ export const useStore = create<AppState>()(
       addCategory: (c) => set((s) => ({ categories: [...s.categories, { ...c, id: uid() }] })),
       deleteCategory: (id) => set((s) => ({ categories: s.categories.filter(c => c.id !== id) })),
       addBudget: (b) => set((s) => ({ budgets: [...s.budgets, b] })),
+      
       addAsset: (a) => set((s) => ({ assets: [...s.assets, { ...a, id: uid(), payments: [] }] })),
       updateAsset: (id, patch) => set((s) => ({ assets: s.assets.map(a => a.id === id ? { ...a, ...patch } : a) })),
       deleteAsset: (id) => set((s) => ({ assets: s.assets.filter(a => a.id !== id) })),
@@ -125,6 +126,6 @@ export const useStore = create<AppState>()(
       },
       setMood: (date, mood) => set((s) => ({ moods: { ...s.moods, [date]: mood } })),
     }),
-    { name: 'lifehub-local-v8' }
+    { name: 'lifehub-local-v9' }
   )
 );
