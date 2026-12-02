@@ -20,9 +20,11 @@ export default function Planner() {
   } = useStore();
   
   const [expandedTask, setExpandedTask] = useState<string | null>(null);
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   
-  const [isEditing, setIsEditing] = useState(false);
+  // Стейты для модалки
+  const [showAdd, setShowAdd] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  
   const [editTitle, setEditTitle] = useState('');
   const [editTopicId, setEditTopicId] = useState('');
   const [editDueDate, setEditDueDate] = useState('');
@@ -50,10 +52,26 @@ export default function Planner() {
     navigate(`/planner/${d.toISOString().slice(0, 10)}`);
   };
 
+  const openAddModal = () => {
+    setEditingId(null);
+    setEditTitle('');
+    setEditTopicId(topics[0]?.id || '');
+    setEditDueDate(date);
+    setEditNotes('');
+    setEditPriority('');
+    setEditStartTime('');
+    setEditEndTime('');
+    setEditAllDay(false);
+    setEditRecurrence('none');
+    setEditLocation('');
+    setFormSubtasks([]);
+    setNewSub('');
+    setShowAdd(true);
+  };
+
   const openEditModal = (e: React.MouseEvent, t: Task) => {
     e.stopPropagation();
-    setSelectedTask(t);
-    setIsEditing(true);
+    setEditingId(t.id);
     setEditTitle(t.title);
     setEditTopicId(t.topicId);
     setEditDueDate(t.dueDate || '');
@@ -65,6 +83,8 @@ export default function Planner() {
     setEditRecurrence(t.recurrence || 'none');
     setEditLocation(t.location || '');
     setFormSubtasks(t.subtasks || []);
+    setNewSub('');
+    setShowAdd(true);
   };
 
   const handleSaveTask = () => {
@@ -77,9 +97,8 @@ export default function Planner() {
       subtasks: formSubtasks,
     };
 
-    if (isEditing && selectedTask) {
-      updateTask(selectedTask.id, taskData);
-      setSelectedTask({ ...selectedTask, ...taskData });
+    if (editingId) {
+      updateTask(editingId, taskData);
     } else {
       addQuickTask(editTopicId, editTitle.trim(), editDueDate || date);
       setTimeout(() => {
@@ -90,8 +109,8 @@ export default function Planner() {
         }
       }, 50);
     }
-    setSelectedTask(null);
-    setIsEditing(false);
+    setShowAdd(false);
+    setEditingId(null);
   };
 
   return (
@@ -111,7 +130,6 @@ export default function Planner() {
       
       <ProgressBar done={dayTasks.filter(t => t.done).length + dayWorkouts.filter(w => w.done).length} total={dayTasks.length + dayWorkouts.length} />
 
-      {/* ПРИВЫЧКИ */}
       <h2 className="font-bold text-sm mb-2 text-main uppercase tracking-wide mt-4">Привычки</h2>
       <div className="space-y-2 mb-6">
         {habits.map((h: Habit) => {
@@ -140,7 +158,6 @@ export default function Planner() {
         })}
       </div>
 
-      {/* ЗАДАЧИ */}
       <h2 className="font-bold text-sm mb-2 text-main uppercase tracking-wide">Задачи ({activeTasks.length})</h2>
       <div className="space-y-2 mb-6">
         {activeTasks.map((t: Task) => {
@@ -176,7 +193,6 @@ export default function Planner() {
                 <button onClick={(e) => openEditModal(e, t)} className="text-muted hover:text-blue-500 w-8 h-8 flex items-center justify-center neo-btn rounded-md shrink-0">⚙️</button>
               </div>
 
-              {/* Раскрывающийся список подзадач */}
               {isExpanded && totalSubs > 0 && (
                 <div className="px-3 pb-3 pt-1 bg-gray-50 dark:bg-slate-800/50 border-t dark:border-slate-700">
                   <div className="flex justify-between text-[10px] text-muted mb-1">
@@ -200,7 +216,6 @@ export default function Planner() {
         {activeTasks.length === 0 && <p className="text-muted text-xs text-center py-2">Задач нет</p>}
       </div>
 
-      {/* ТРЕНИРОВКИ */}
       <h2 className="font-bold text-sm mb-2 text-main uppercase tracking-wide">Тренировки ({activeWorkouts.length})</h2>
       <div className="space-y-2 mb-6">
         {activeWorkouts.map((w: Workout) => (
@@ -216,20 +231,19 @@ export default function Planner() {
         ))}
       </div>
 
-      <button onClick={() => { setSelectedTask(null); setIsEditing(false); }} className="fixed bottom-24 right-4 w-14 h-14 rounded-full neo-primary flex items-center justify-center text-2xl font-light shadow-xl z-40 transition-transform active:scale-95">+</button>
+      <button onClick={openAddModal} className="fixed bottom-24 right-4 w-14 h-14 rounded-full neo-primary flex items-center justify-center text-2xl font-light shadow-xl z-40 transition-transform active:scale-95">+</button>
 
-      {/* МОДАЛКА РЕДАКТИРОВАНИЯ */}
-      {selectedTask && isEditing && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[60] flex items-end justify-center" onClick={() => setSelectedTask(null)}>
+      {showAdd && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[60] flex items-end justify-center" onClick={() => setShowAdd(false)}>
           <div className="neo-raised w-full max-w-md rounded-t-2xl p-5 max-h-[90vh] flex flex-col rounded-b-none border-b-0" onClick={e => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-bold text-main">Детали задачи</h3>
-              <button onClick={() => setSelectedTask(null)} className="neo-btn w-8 h-8 rounded-full flex items-center justify-center text-muted">&times;</button>
+              <h3 className="text-lg font-bold text-main">{editingId ? 'Редактировать задачу' : 'Новая задача'}</h3>
+              <button onClick={() => setShowAdd(false)} className="neo-btn w-8 h-8 rounded-full flex items-center justify-center text-muted">&times;</button>
             </div>
 
             <div className="flex-1 overflow-y-auto space-y-3 pr-1">
               <div className="neo-inset p-3 space-y-3">
-                <input className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800 font-bold" value={editTitle} onChange={e => setEditTitle(e.target.value)} placeholder="Название" />
+                <input className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800 font-bold" value={editTitle} onChange={e => setEditTitle(e.target.value)} placeholder="Название" autoFocus />
                 <div className="flex gap-2">
                   <select className="flex-1 neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editTopicId} onChange={e => setEditTopicId(e.target.value)}>
                     {topics.map((t: Topic) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -286,7 +300,9 @@ export default function Planner() {
 
             <div className="mt-4 flex gap-2 shrink-0">
               <button className="flex-1 neo-accent py-2 rounded-lg text-sm font-bold" onClick={handleSaveTask}>Сохранить</button>
-              <button className="px-4 neo-btn text-red-500 rounded-lg text-sm" onClick={() => { deleteTask(selectedTask.id); setSelectedTask(null); }}>Удалить</button>
+              {editingId && (
+                <button className="px-4 neo-btn text-red-500 rounded-lg text-sm" onClick={() => { deleteTask(editingId); setShowAdd(false); }}>Удалить</button>
+              )}
             </div>
           </div>
         </div>
