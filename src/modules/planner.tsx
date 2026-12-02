@@ -16,7 +16,7 @@ export default function Planner() {
 
   const { 
     topics, tasks, toggleTask, habits, logHabit, workouts, toggleWorkout, 
-    updateTask, deleteTask, addQuickTask, toggleSubtask
+    updateTask, deleteTask, addTaskWithEndDate, toggleSubtask
   } = useStore();
   
   const [expandedTask, setExpandedTask] = useState<string | null>(null);
@@ -26,7 +26,7 @@ export default function Planner() {
   const [editTitle, setEditTitle] = useState('');
   const [editTopicId, setEditTopicId] = useState('');
   const [editDueDate, setEditDueDate] = useState('');
-  const [editEndDate, setEditEndDate] = useState(''); // Новое поле
+  const [editEndDate, setEditEndDate] = useState('');
   const [editNotes, setEditNotes] = useState('');
   const [editPriority, setEditPriority] = useState<'' | 'low' | 'medium' | 'high'>('');
   const [editStartTime, setEditStartTime] = useState('');
@@ -37,16 +37,12 @@ export default function Planner() {
   const [formSubtasks, setFormSubtasks] = useState<Subtask[]>([]);
   const [newSub, setNewSub] = useState('');
 
-  // ЛОГИКА ОТОБРАЖЕНИЯ ПОВТОРЯЮЩИХСЯ ЗАДАЧ
   const dayTasks = tasks
     .filter((t: Task) => {
-      // Показываем задачу, если она без даты, или если сегодня день начала
       if (!t.dueDate || t.dueDate === date) return true;
-      // Или если сегодня находится в диапазоне между началом и концом
       if (t.endDate && date >= t.dueDate && date <= t.endDate) return true;
       return false;
     })
-    // Убираем дубликаты (если задача попала по обоим условиям)
     .filter((v, i, a) => a.findIndex(t => t.id === v.id) === i)
     .sort((a: Task, b: Task) => priorityVal[b.priority || ''] - priorityVal[a.priority || '']);
 
@@ -65,7 +61,7 @@ export default function Planner() {
     setEditTitle('');
     setEditTopicId(topics[0]?.id || '');
     setEditDueDate(date);
-    setEditEndDate(date); // По умолчанию конец = началу
+    setEditEndDate(date);
     setEditNotes('');
     setEditPriority('');
     setEditStartTime('');
@@ -101,7 +97,7 @@ export default function Planner() {
     if (!editTitle.trim() || !editTopicId) return;
     const taskData = {
       title: editTitle.trim(), topicId: editTopicId, dueDate: editDueDate || undefined,
-      endDate: editEndDate || undefined, // Сохраняем дату окончания
+      endDate: editEndDate || undefined,
       notes: editNotes.trim() || undefined, priority: editPriority || undefined,
       startTime: editStartTime || undefined, endTime: editEndTime || undefined,
       allDay: editAllDay, recurrence: editRecurrence, location: editLocation.trim() || undefined,
@@ -111,14 +107,8 @@ export default function Planner() {
     if (editingId) {
       updateTask(editingId, taskData);
     } else {
-      addQuickTask(editTopicId, editTitle.trim(), editDueDate || date);
-      setTimeout(() => {
-        const state = useStore.getState();
-        const lastTask = state.tasks[state.tasks.length - 1];
-        if (lastTask && lastTask.title === editTitle.trim()) {
-          updateTask(lastTask.id, taskData);
-        }
-      }, 50);
+      // ИСПОЛЬЗУЕМ НОВЫЙ МЕТОД, КОТОРЫЙ СРАЗУ СОХРАНЯЕТ ВСЁ
+      addTaskWithEndDate({ ...taskData, done: false });
     }
     setShowAdd(false);
     setEditingId(null);

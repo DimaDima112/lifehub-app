@@ -12,7 +12,10 @@ interface AppState {
   templates: Template[]; workoutTemplates: WorkoutTemplate[]; moods: Record<string, Mood>;
 
   addTopic: (t: Omit<Topic, 'id'>) => void; updateTopic: (id: string, patch: Partial<Topic>) => void; deleteTopic: (id: string) => void;
-  addTask: (t: Omit<Task, 'id'>) => void; addQuickTask: (topicId: string, title: string, date: string) => void; updateTask: (id: string, patch: Partial<Task>) => void; deleteTask: (id: string) => void; toggleTask: (id: string) => void;
+  addTask: (t: Omit<Task, 'id'>) => void;
+  addTaskWithEndDate: (t: Omit<Task, 'id'>) => void; // Новый метод
+  addQuickTask: (topicId: string, title: string, date: string) => void;
+  updateTask: (id: string, patch: Partial<Task>) => void; deleteTask: (id: string) => void; toggleTask: (id: string) => void;
   addSubtask: (taskId: string, title: string) => void; toggleSubtask: (taskId: string, subId: string, date?: string) => void; deleteSubtask: (taskId: string, subId: string) => void;
   addAttachment: (taskId: string, att: Omit<Attachment, 'id'>) => void; deleteAttachment: (taskId: string, attId: string) => void;
   addHabit: (h: Omit<Habit, 'id'>) => void; deleteHabit: (id: string) => void; logHabit: (id: string, date: string, delta: number) => void;
@@ -52,6 +55,10 @@ export const useStore = create<AppState>()(
       deleteTopic: (id) => set((s) => ({ topics: s.topics.filter((t) => t.id !== id), tasks: s.tasks.filter((t) => t.topicId !== id), ideas: s.ideas.filter((i) => i.topicId !== id) })),
 
       addTask: (t) => set((s) => ({ tasks: [...s.tasks, { ...t, id: uid() }] })),
+      
+      // Новый метод, который принимает все поля, включая endDate
+      addTaskWithEndDate: (t) => set((s) => ({ tasks: [...s.tasks, { ...t, id: uid(), subtasks: [], attachments: [] }] })),
+      
       addQuickTask: (topicId, title, date) => set((s) => ({ tasks: [...s.tasks, { id: uid(), topicId, title, done: false, dueDate: date, subtasks: [], attachments: [] }] })),
       updateTask: (id, patch) => set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
       deleteTask: (id) => set((s) => ({ tasks: s.tasks.filter((t) => t.id !== id) })),
@@ -137,6 +144,6 @@ export const useStore = create<AppState>()(
       },
       setMood: (date, mood) => set((s) => ({ moods: { ...s.moods, [date]: mood } })),
     }),
-    { name: 'lifehub-local-v10' }
+    { name: 'lifehub-local-v11' }
   )
 );
