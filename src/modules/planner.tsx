@@ -96,6 +96,7 @@ export default function Planner() {
   const handleSaveTask = () => {
     if (!editTitle.trim() || !editTopicId) return;
     const taskData = {
+      attachments: [],
       title: editTitle.trim(), topicId: editTopicId, dueDate: editDueDate || undefined,
       endDate: editEndDate || undefined,
       notes: editNotes.trim() || undefined, priority: editPriority || undefined,
