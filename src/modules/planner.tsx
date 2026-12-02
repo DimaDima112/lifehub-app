@@ -37,10 +37,12 @@ export default function Planner() {
   const [formSubtasks, setFormSubtasks] = useState<Subtask[]>([]);
   const [newSub, setNewSub] = useState('');
 
+  // ЛОГИКА ОТОБРАЖЕНИЯ: задача показывается, если сегодня день начала ИЛИ если сегодня в диапазоне до endDate
   const dayTasks = tasks
     .filter((t: Task) => {
-      if (!t.dueDate || t.dueDate === date) return true;
-      if (t.endDate && date >= t.dueDate && date <= t.endDate) return true;
+      if (!t.dueDate && !t.endDate) return true; // Без дат показываем всегда
+      if (t.dueDate === date) return true; // Сегодня день начала
+      if (t.dueDate && t.endDate && date >= t.dueDate && date <= t.endDate) return true; // Сегодня в диапазоне
       return false;
     })
     .filter((v, i, a) => a.findIndex(t => t.id === v.id) === i)
@@ -96,19 +98,19 @@ export default function Planner() {
   const handleSaveTask = () => {
     if (!editTitle.trim() || !editTopicId) return;
     const taskData = {
-      attachments: [],
-      title: editTitle.trim(), topicId: editTopicId, dueDate: editDueDate || undefined,
-      endDate: editEndDate || undefined,
+      title: editTitle.trim(), topicId: editTopicId, 
+      dueDate: editDueDate || undefined,
+      endDate: editEndDate || undefined, // Сохраняем дату окончания
       notes: editNotes.trim() || undefined, priority: editPriority || undefined,
       startTime: editStartTime || undefined, endTime: editEndTime || undefined,
       allDay: editAllDay, recurrence: editRecurrence, location: editLocation.trim() || undefined,
       subtasks: formSubtasks,
+      attachments: [],
     };
 
     if (editingId) {
       updateTask(editingId, taskData);
     } else {
-      // ИСПОЛЬЗУЕМ НОВЫЙ МЕТОД, КОТОРЫЙ СРАЗУ СОХРАНЯЕТ ВСЁ
       addTaskWithEndDate({ ...taskData, done: false });
     }
     setShowAdd(false);
@@ -256,10 +258,11 @@ export default function Planner() {
                   </select>
                 </div>
                 
+                {/* ПОЛЯ ДАТ (исправлено, без дублей) */}
                 <div className="flex gap-2">
                   <div className="flex-1">
                     <label className="text-[10px] font-bold text-muted uppercase mb-1 block">Дата начала</label>
-                    <div className="flex-1"><label className="text-[10px] font-bold text-muted uppercase mb-1 block">Дата начала</label><input type="date" className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editDueDate} onChange={e => setEditDueDate(e.target.value)} /></div><div className="flex-1"><label className="text-[10px] font-bold text-muted uppercase mb-1 block">Дата окончания</label><input type="date" className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editEndDate} onChange={e => setEditEndDate(e.target.value)} /></div>
+                    <input type="date" className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editDueDate} onChange={e => setEditDueDate(e.target.value)} />
                   </div>
                   <div className="flex-1">
                     <label className="text-[10px] font-bold text-muted uppercase mb-1 block">Дата окончания</label>
