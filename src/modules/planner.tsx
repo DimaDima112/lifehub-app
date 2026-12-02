@@ -16,12 +16,11 @@ export default function Planner() {
 
   const { 
     topics, tasks, toggleTask, habits, logHabit, workouts, toggleWorkout, 
-    updateTask, deleteTask, addQuickTask, addSubtask, toggleSubtask, deleteSubtask
+    updateTask, deleteTask, addQuickTask
   } = useStore();
   
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   
-  // Состояния для создания/редактирования
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   
@@ -31,11 +30,9 @@ export default function Planner() {
   const [editNotes, setEditNotes] = useState('');
   const [editPriority, setEditPriority] = useState<'' | 'low' | 'medium' | 'high'>('');
   
-  // Подзадачи (для формы)
   const [formSubtasks, setFormSubtasks] = useState<Subtask[]>([]);
   const [newSub, setNewSub] = useState('');
 
-  // При открытии модалки (редактирование)
   useEffect(() => {
     if (selectedTask) {
       setIsEditing(true);
@@ -116,17 +113,7 @@ export default function Planner() {
       setSelectedTask({ ...selectedTask, ...taskData });
     } else {
       addQuickTask(editTopicId, editTitle.trim(), editDueDate || date);
-      // Находим только что созданную задачу и обновляем её (так как addQuickTask не принимает всё сразу)
-      // Для простоты будем использовать addQuickTask, а затем updateTask (в реальном проекте лучше изменить addQuickTask)
-      const newTask = tasks[tasks.length - 1]; 
-      // Примечание: из-за асинхронности Zustand это может не сработать идеально, но для прототипа сойдет.
-    }
-    
-    // Временный костыль для правильного сохранения (используем updateTask для новой задачи)
-    if (!isEditing) {
-      // Создаем через addQuickTask, но потом обновляем
-      addQuickTask(editTopicId, editTitle.trim(), date);
-      // Находим последнюю задачу в сторе и обновляем её
+      // Синхронно обновляем последнюю созданную задачу
       setTimeout(() => {
         const state = useStore.getState();
         const lastTask = state.tasks[state.tasks.length - 1];
@@ -216,7 +203,6 @@ export default function Planner() {
                 {topic && <span className="text-[10px] font-bold px-2 py-1 rounded-md text-white shadow-sm shrink-0" style={{ backgroundColor: c.hex }}>{topic.name}</span>}
               </div>
 
-              {/* Прогресс-бар подзадач */}
               {totalSubs > 0 && (
                 <div className="mt-2 pl-8">
                   <div className="flex justify-between text-[10px] text-muted mb-0.5">
@@ -257,7 +243,6 @@ export default function Planner() {
         +
       </button>
 
-      {/* ЕДИНАЯ МОДАЛКА СОЗДАНИЯ / РЕДАКТИРОВАНИЯ ЗАДАЧИ */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[60] flex items-end justify-center" onClick={() => setIsModalOpen(false)}>
           <div className="neo-raised w-full max-w-md rounded-t-2xl p-5 max-h-[90vh] flex flex-col rounded-b-none border-b-0" onClick={e => e.stopPropagation()}>
@@ -267,7 +252,6 @@ export default function Planner() {
             </div>
 
             <div className="flex-1 overflow-y-auto space-y-4 pr-1">
-              {/* Поля задачи */}
               <div className="neo-inset p-3 space-y-3">
                 <div>
                   <label className="text-[10px] font-bold text-muted uppercase mb-1 block">Название</label>
@@ -300,7 +284,6 @@ export default function Planner() {
                 </div>
               </div>
 
-              {/* Подзадачи */}
               <div className="neo-inset p-3">
                 <p className="text-xs font-bold text-muted uppercase mb-2">Подзадачи</p>
                 <div className="space-y-1 mb-2">
