@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useStore } from '../store/appStore';
 import { colorMap } from '../utils/colors';
@@ -16,35 +16,25 @@ export default function Planner() {
 
   const { 
     topics, tasks, toggleTask, habits, logHabit, workouts, toggleWorkout, 
-    updateTask, deleteTask, addQuickTask
+    updateTask, deleteTask, addQuickTask, toggleSubtask
   } = useStore();
   
+  const [expandedTask, setExpandedTask] = useState<string | null>(null);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  
   const [editTitle, setEditTitle] = useState('');
   const [editTopicId, setEditTopicId] = useState('');
   const [editDueDate, setEditDueDate] = useState('');
   const [editNotes, setEditNotes] = useState('');
   const [editPriority, setEditPriority] = useState<'' | 'low' | 'medium' | 'high'>('');
-  
+  const [editStartTime, setEditStartTime] = useState('');
+  const [editEndTime, setEditEndTime] = useState('');
+  const [editAllDay, setEditAllDay] = useState(false);
+  const [editRecurrence, setEditRecurrence] = useState<Task['recurrence']>('none');
+  const [editLocation, setEditLocation] = useState('');
   const [formSubtasks, setFormSubtasks] = useState<Subtask[]>([]);
   const [newSub, setNewSub] = useState('');
-
-  useEffect(() => {
-    if (selectedTask) {
-      setIsEditing(true);
-      setEditTitle(selectedTask.title);
-      setEditTopicId(selectedTask.topicId);
-      setEditDueDate(selectedTask.dueDate || '');
-      setEditNotes(selectedTask.notes || '');
-      setEditPriority(selectedTask.priority || '');
-      setFormSubtasks(selectedTask.subtasks || []);
-      setIsModalOpen(true);
-    }
-  }, [selectedTask]);
 
   const dayTasks = tasks
     .filter((t: Task) => !t.dueDate || t.dueDate === date)
@@ -54,57 +44,36 @@ export default function Planner() {
   const activeTasks = dayTasks.filter((t: Task) => !t.done);
   const activeWorkouts = dayWorkouts.filter((w: Workout) => !w.done);
 
-  const getStreak = (h: Habit) => {
-    let streak = 0;
-    let d = new Date(date);
-    while (true) {
-      const dStr = d.toISOString().slice(0, 10);
-      if ((h.logs[dStr] ?? 0) > 0) { streak++; d.setDate(d.getDate() - 1); } else { break; }
-    }
-    return streak;
-  };
-
   const shiftDay = (delta: number) => {
     const d = new Date(date);
     d.setDate(d.getDate() + delta);
     navigate(`/planner/${d.toISOString().slice(0, 10)}`);
   };
 
-  const openNewTaskModal = () => {
-    setIsEditing(false);
-    setEditTitle('');
-    setEditTopicId(topics[0]?.id || '');
-    setEditDueDate(date);
-    setEditNotes('');
-    setEditPriority('');
-    setFormSubtasks([]);
-    setNewSub('');
-    setIsModalOpen(true);
-  };
-
-  const handleAddSubInForm = () => {
-    if (!newSub.trim()) return;
-    setFormSubtasks([...formSubtasks, { id: Date.now().toString(), title: newSub.trim(), done: false }]);
-    setNewSub('');
-  };
-
-  const handleToggleSubInForm = (id: string) => {
-    setFormSubtasks(formSubtasks.map(s => s.id === id ? { ...s, done: !s.done } : s));
-  };
-
-  const handleDeleteSubInForm = (id: string) => {
-    setFormSubtasks(formSubtasks.filter(s => s.id !== id));
+  const openEditModal = (e: React.MouseEvent, t: Task) => {
+    e.stopPropagation();
+    setSelectedTask(t);
+    setIsEditing(true);
+    setEditTitle(t.title);
+    setEditTopicId(t.topicId);
+    setEditDueDate(t.dueDate || '');
+    setEditNotes(t.notes || '');
+    setEditPriority(t.priority || '');
+    setEditStartTime(t.startTime || '');
+    setEditEndTime(t.endTime || '');
+    setEditAllDay(t.allDay || false);
+    setEditRecurrence(t.recurrence || 'none');
+    setEditLocation(t.location || '');
+    setFormSubtasks(t.subtasks || []);
   };
 
   const handleSaveTask = () => {
     if (!editTitle.trim() || !editTopicId) return;
-    
     const taskData = {
-      title: editTitle.trim(),
-      topicId: editTopicId,
-      dueDate: editDueDate || undefined,
-      notes: editNotes.trim() || undefined,
-      priority: editPriority || undefined,
+      title: editTitle.trim(), topicId: editTopicId, dueDate: editDueDate || undefined,
+      notes: editNotes.trim() || undefined, priority: editPriority || undefined,
+      startTime: editStartTime || undefined, endTime: editEndTime || undefined,
+      allDay: editAllDay, recurrence: editRecurrence, location: editLocation.trim() || undefined,
       subtasks: formSubtasks,
     };
 
@@ -113,7 +82,6 @@ export default function Planner() {
       setSelectedTask({ ...selectedTask, ...taskData });
     } else {
       addQuickTask(editTopicId, editTitle.trim(), editDueDate || date);
-      // Синхронно обновляем последнюю созданную задачу
       setTimeout(() => {
         const state = useStore.getState();
         const lastTask = state.tasks[state.tasks.length - 1];
@@ -122,9 +90,8 @@ export default function Planner() {
         }
       }, 50);
     }
-
-    setIsModalOpen(false);
     setSelectedTask(null);
+    setIsEditing(false);
   };
 
   return (
@@ -144,19 +111,19 @@ export default function Planner() {
       
       <ProgressBar done={dayTasks.filter(t => t.done).length + dayWorkouts.filter(w => w.done).length} total={dayTasks.length + dayWorkouts.length} />
 
+      {/* ПРИВЫЧКИ */}
       <h2 className="font-bold text-sm mb-2 text-main uppercase tracking-wide mt-4">Привычки</h2>
       <div className="space-y-2 mb-6">
         {habits.map((h: Habit) => {
           const c = colorMap[h.color as ThemeColor];
           const count = h.logs[date] ?? 0;
-          const streak = getStreak(h);
+          const streak = h.logs[date] && h.logs[date] > 0 ? 1 : 0;
           const maxSquares = h.dailyTarget > 1 ? h.dailyTarget : 5; 
-
           return (
             <div key={h.id} className="flex items-center gap-2 p-2 neo-raised">
               <div className="flex-1 min-w-0">
                 <span className="font-medium text-sm block truncate" style={{ color: c.hex }}>{h.name}</span>
-                {streak > 1 && <span className="text-[10px] text-orange-500 font-bold">🔥 {streak} дней подряд</span>}
+                {streak > 0 && <span className="text-[10px] text-orange-500 font-bold">🔥 {streak} дней подряд</span>}
                 <div className="flex gap-1 mt-1.5">
                   {Array.from({ length: maxSquares }).map((_, i) => (
                     <div key={i} className="w-2.5 h-2.5 rounded-sm transition-colors duration-200" style={{ backgroundColor: i < count ? c.hex : 'var(--bg-inset)', border: `1px solid ${i < count ? c.hex : 'var(--border-color)'}` }} />
@@ -173,6 +140,7 @@ export default function Planner() {
         })}
       </div>
 
+      {/* ЗАДАЧИ */}
       <h2 className="font-bold text-sm mb-2 text-main uppercase tracking-wide">Задачи ({activeTasks.length})</h2>
       <div className="space-y-2 mb-6">
         {activeTasks.map((t: Task) => {
@@ -184,34 +152,46 @@ export default function Planner() {
 
           const totalSubs = t.subtasks?.length || 0;
           const doneSubs = t.subtasks?.filter(s => s.done).length || 0;
-          const progress = totalSubs === 0 ? 0 : Math.round((doneSubs / totalSubs) * 100);
+          const isExpanded = expandedTask === t.id;
 
           return (
-            <div key={t.id} className="flex flex-col p-3 neo-raised cursor-pointer relative overflow-hidden" onClick={() => setSelectedTask(t)}>
+            <div key={t.id} className="flex flex-col neo-raised overflow-hidden relative">
               {t.priority && <div className={`absolute left-0 top-0 bottom-0 w-1 ${pColor}`} />}
               
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 p-3 cursor-pointer" onClick={() => setExpandedTask(isExpanded ? null : t.id)}>
                 <div onClick={(e) => { e.stopPropagation(); toggleTask(t.id); }} className="flex items-center justify-center">
-                  <input type="checkbox" className="w-5 h-5 rounded accent-blue-600 cursor-pointer" onChange={() => {}} />
+                  <input type="checkbox" className="w-5 h-5 rounded accent-blue-600 cursor-pointer" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1">
                     {t.priority && <span className={`text-[10px] font-bold text-white px-1 rounded-sm ${pColor}`}>{pText}</span>}
                     <span className="text-sm font-medium text-main block truncate">{t.title}</span>
                   </div>
+                  <div className="text-[10px] text-muted flex flex-wrap gap-2 mt-0.5">
+                    {t.allDay ? <span>Весь день</span> : t.startTime ? <span>⏰ {t.startTime}{t.endTime ? `-${t.endTime}` : ''}</span> : null}
+                    {t.location && <span className="truncate">📍 {t.location}</span>}
+                  </div>
                 </div>
                 {topic && <span className="text-[10px] font-bold px-2 py-1 rounded-md text-white shadow-sm shrink-0" style={{ backgroundColor: c.hex }}>{topic.name}</span>}
+                <button onClick={(e) => openEditModal(e, t)} className="text-muted hover:text-blue-500 w-8 h-8 flex items-center justify-center neo-btn rounded-md shrink-0">⚙️</button>
               </div>
 
-              {totalSubs > 0 && (
-                <div className="mt-2 pl-8">
-                  <div className="flex justify-between text-[10px] text-muted mb-0.5">
+              {/* Раскрывающийся список подзадач */}
+              {isExpanded && totalSubs > 0 && (
+                <div className="px-3 pb-3 pt-1 bg-gray-50 dark:bg-slate-800/50 border-t dark:border-slate-700">
+                  <div className="flex justify-between text-[10px] text-muted mb-1">
                     <span>Подзадачи</span>
                     <span>{doneSubs}/{totalSubs}</span>
                   </div>
-                  <div className="w-full h-1.5 neo-inset rounded-full overflow-hidden">
-                    <div className="h-full bg-blue-500 transition-all" style={{ width: `${progress}%` }} />
+                  <div className="w-full h-1.5 neo-inset rounded-full overflow-hidden mb-2">
+                    <div className="h-full bg-blue-500 transition-all" style={{ width: `${(doneSubs/totalSubs)*100}%` }} />
                   </div>
+                  {t.subtasks.map(st => (
+                    <div key={st.id} className="flex items-center gap-2 py-1">
+                      <input type="checkbox" checked={st.done} onChange={() => toggleSubtask(t.id, st.id)} className="w-4 h-4 rounded accent-blue-600" />
+                      <span className={`text-xs ${st.done ? 'line-through text-muted' : 'text-main'}`}>{st.title}</span>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -220,6 +200,7 @@ export default function Planner() {
         {activeTasks.length === 0 && <p className="text-muted text-xs text-center py-2">Задач нет</p>}
       </div>
 
+      {/* ТРЕНИРОВКИ */}
       <h2 className="font-bold text-sm mb-2 text-main uppercase tracking-wide">Тренировки ({activeWorkouts.length})</h2>
       <div className="space-y-2 mb-6">
         {activeWorkouts.map((w: Workout) => (
@@ -233,55 +214,56 @@ export default function Planner() {
             </div>
           </div>
         ))}
-        {activeWorkouts.length === 0 && <p className="text-muted text-xs text-center py-2">Тренировок нет</p>}
       </div>
 
-      <button 
-        onClick={openNewTaskModal}
-        className="fixed bottom-24 right-4 w-14 h-14 rounded-full neo-primary flex items-center justify-center text-2xl font-light shadow-xl z-40 transition-transform active:scale-95"
-      >
-        +
-      </button>
+      <button onClick={() => { setSelectedTask(null); setIsEditing(false); }} className="fixed bottom-24 right-4 w-14 h-14 rounded-full neo-primary flex items-center justify-center text-2xl font-light shadow-xl z-40 transition-transform active:scale-95">+</button>
 
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[60] flex items-end justify-center" onClick={() => setIsModalOpen(false)}>
+      {/* МОДАЛКА РЕДАКТИРОВАНИЯ */}
+      {selectedTask && isEditing && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[60] flex items-end justify-center" onClick={() => setSelectedTask(null)}>
           <div className="neo-raised w-full max-w-md rounded-t-2xl p-5 max-h-[90vh] flex flex-col rounded-b-none border-b-0" onClick={e => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-bold text-main">{isEditing ? 'Редактировать задачу' : 'Новая задача'}</h3>
-              <button onClick={() => setIsModalOpen(false)} className="neo-btn w-8 h-8 rounded-full flex items-center justify-center text-muted">&times;</button>
+              <h3 className="text-lg font-bold text-main">Детали задачи</h3>
+              <button onClick={() => setSelectedTask(null)} className="neo-btn w-8 h-8 rounded-full flex items-center justify-center text-muted">&times;</button>
             </div>
 
-            <div className="flex-1 overflow-y-auto space-y-4 pr-1">
+            <div className="flex-1 overflow-y-auto space-y-3 pr-1">
               <div className="neo-inset p-3 space-y-3">
-                <div>
-                  <label className="text-[10px] font-bold text-muted uppercase mb-1 block">Название</label>
-                  <input className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editTitle} onChange={e => setEditTitle(e.target.value)} autoFocus />
-                </div>
-                <div>
-                  <label className="text-[10px] font-bold text-muted uppercase mb-1 block">Тема</label>
-                  <select className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editTopicId} onChange={e => setEditTopicId(e.target.value)}>
+                <input className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800 font-bold" value={editTitle} onChange={e => setEditTitle(e.target.value)} placeholder="Название" />
+                <div className="flex gap-2">
+                  <select className="flex-1 neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editTopicId} onChange={e => setEditTopicId(e.target.value)}>
                     {topics.map((t: Topic) => <option key={t.id} value={t.id}>{t.name}</option>)}
                   </select>
+                  <input type="date" className="flex-1 neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editDueDate} onChange={e => setEditDueDate(e.target.value)} />
                 </div>
-                <div className="flex gap-2">
-                  <div className="flex-1">
-                    <label className="text-[10px] font-bold text-muted uppercase mb-1 block">Дата</label>
-                    <input type="date" className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editDueDate} onChange={e => setEditDueDate(e.target.value)} />
-                  </div>
-                  <div className="flex-1">
-                    <label className="text-[10px] font-bold text-muted uppercase mb-1 block">Приоритет</label>
-                    <select className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editPriority} onChange={e => setEditPriority(e.target.value as any)}>
-                      <option value="">Не указан</option>
-                      <option value="high">🔴 Высокий</option>
-                      <option value="medium">🟡 Средний</option>
-                      <option value="low">🟢 Низкий</option>
-                    </select>
-                  </div>
+                
+                <div className="flex gap-2 items-center">
+                  <label className="text-xs flex items-center gap-1"><input type="checkbox" checked={editAllDay} onChange={e => setEditAllDay(e.target.checked)} /> Весь день</label>
+                  {!editAllDay && (
+                    <>
+                      <input type="time" className="flex-1 neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editStartTime} onChange={e => setEditStartTime(e.target.value)} />
+                      <input type="time" className="flex-1 neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editEndTime} onChange={e => setEditEndTime(e.target.value)} />
+                    </>
+                  )}
                 </div>
-                <div>
-                  <label className="text-[10px] font-bold text-muted uppercase mb-1 block">Описание</label>
-                  <textarea className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" rows={2} value={editNotes} onChange={e => setEditNotes(e.target.value)} />
-                </div>
+
+                <select className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editRecurrence} onChange={e => setEditRecurrence(e.target.value as any)}>
+                  <option value="none">Без повтора</option>
+                  <option value="daily">Каждый день</option>
+                  <option value="weekly">Каждую неделю</option>
+                  <option value="biweekly">Каждые 2 недели</option>
+                  <option value="monthly">Каждый месяц</option>
+                  <option value="yearly">Каждый год</option>
+                </select>
+
+                <input className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editLocation} onChange={e => setEditLocation(e.target.value)} placeholder="📍 Место / Адрес" />
+                <select className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editPriority} onChange={e => setEditPriority(e.target.value as any)}>
+                  <option value="">Приоритет: не указан</option>
+                  <option value="high">🔴 Высокий</option>
+                  <option value="medium">🟡 Средний</option>
+                  <option value="low">🟢 Низкий</option>
+                </select>
+                <textarea className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" rows={2} value={editNotes} onChange={e => setEditNotes(e.target.value)} placeholder="Описание" />
               </div>
 
               <div className="neo-inset p-3">
@@ -289,24 +271,22 @@ export default function Planner() {
                 <div className="space-y-1 mb-2">
                   {formSubtasks.map(st => (
                     <div key={st.id} className="flex items-center gap-2 p-2 bg-white dark:bg-slate-800 rounded-md border dark:border-slate-600">
-                      <input type="checkbox" checked={st.done} onChange={() => handleToggleSubInForm(st.id)} className="w-4 h-4 rounded accent-blue-600" />
+                      <input type="checkbox" checked={st.done} onChange={() => setFormSubtasks(formSubtasks.map(s => s.id === st.id ? { ...s, done: !s.done } : s))} className="w-4 h-4 rounded accent-blue-600" />
                       <span className={`text-sm flex-1 ${st.done ? 'line-through text-muted' : 'text-main'}`}>{st.title}</span>
-                      <button className="text-red-400 hover:text-red-600 text-xs" onClick={() => handleDeleteSubInForm(st.id)}>✕</button>
+                      <button className="text-red-400 hover:text-red-600 text-xs" onClick={() => setFormSubtasks(formSubtasks.filter(s => s.id !== st.id))}>✕</button>
                     </div>
                   ))}
                 </div>
                 <div className="flex gap-1">
-                  <input className="flex-1 neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" placeholder="+ новая подзадача" value={newSub} onChange={e => setNewSub(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleAddSubInForm()} />
-                  <button className="neo-btn px-3 text-lg rounded-md" onClick={handleAddSubInForm}>+</button>
+                  <input className="flex-1 neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" placeholder="+ новая подзадача" value={newSub} onChange={e => setNewSub(e.target.value)} onKeyDown={e => { if(e.key === 'Enter' && newSub.trim()) { setFormSubtasks([...formSubtasks, { id: Date.now().toString(), title: newSub.trim(), done: false }]); setNewSub(''); } }} />
+                  <button className="neo-btn px-3 text-lg rounded-md" onClick={() => { if(newSub.trim()) { setFormSubtasks([...formSubtasks, { id: Date.now().toString(), title: newSub.trim(), done: false }]); setNewSub(''); } }}>+</button>
                 </div>
               </div>
             </div>
 
             <div className="mt-4 flex gap-2 shrink-0">
               <button className="flex-1 neo-accent py-2 rounded-lg text-sm font-bold" onClick={handleSaveTask}>Сохранить</button>
-              {isEditing && (
-                <button className="px-4 neo-btn text-red-500 rounded-lg text-sm" onClick={() => { deleteTask(selectedTask!.id); setIsModalOpen(false); }}>Удалить</button>
-              )}
+              <button className="px-4 neo-btn text-red-500 rounded-lg text-sm" onClick={() => { deleteTask(selectedTask.id); setSelectedTask(null); }}>Удалить</button>
             </div>
           </div>
         </div>

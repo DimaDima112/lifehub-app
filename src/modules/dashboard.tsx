@@ -9,9 +9,10 @@ const today = () => new Date().toISOString().slice(0, 10);
 const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 
 export default function Dashboard() {
-  const { topics, tasks, workouts } = useStore();
+  const { topics, tasks, workouts, dayColors, setDayColor } = useStore();
   const navigate = useNavigate();
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [paintColor, setPaintColor] = useState<string | null>(null);
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
@@ -25,12 +26,36 @@ export default function Dashboard() {
   while (cells.length % 7 !== 0) cells.push(null);
   const weekdays = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
 
+  const colors = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#a855f7', '#64748b', ''];
+
+  const handleDayClick = (dateStr: string) => {
+    if (paintColor !== null) {
+      setDayColor(dateStr, paintColor);
+    } else {
+      navigate(`/planner/${dateStr}`);
+    }
+  };
+
   return (
     <div className="p-3 h-[calc(100vh-4rem)] flex flex-col">
       <div className="flex items-center justify-between mb-3 px-1">
         <button onClick={() => setCurrentDate(new Date(year, month - 1, 1))} className="w-8 h-8 flex items-center justify-center neo-btn rounded-lg">←</button>
         <h1 className="text-sm font-bold uppercase tracking-wider text-muted">{monthNames[month]} {year}</h1>
         <button onClick={() => setCurrentDate(new Date(year, month + 1, 1))} className="w-8 h-8 flex items-center justify-center neo-btn rounded-lg">→</button>
+      </div>
+
+      <div className="flex gap-1 mb-2 px-1 overflow-x-auto no-scrollbar">
+        {colors.map(c => (
+          <button 
+            key={c || 'none'} 
+            onClick={() => setPaintColor(paintColor === c ? null : c)}
+            className={`w-6 h-6 rounded-full border-2 shrink-0 ${paintColor === c ? 'border-gray-800 dark:border-white scale-110' : 'border-transparent'}`}
+            style={{ backgroundColor: c || 'var(--bg-inset)' }}
+          >
+            {c === '' && <span className="text-[10px] text-muted">✕</span>}
+          </button>
+        ))}
+        <span className="text-[10px] text-muted ml-2 flex items-center">Кисть</span>
       </div>
 
       <div className="grid grid-cols-7 gap-1 mb-1 text-[10px] text-muted text-center font-bold">
@@ -42,31 +67,24 @@ export default function Dashboard() {
           if (d === null) return <div key={i} className="rounded-lg bg-black/5 dark:bg-white/5" />;
           const dateStr = `${year}-${pad(month + 1)}-${pad(d)}`;
           const isToday = dateStr === today();
-          
           const dayTasks = tasks.filter((t: Task) => t.dueDate === dateStr);
           const dayWorkouts = workouts.filter((w: Workout) => w.date === dateStr);
+          const bgColor = dayColors[dateStr];
 
           return (
-            <div key={i} onClick={() => navigate(`/planner/${dateStr}`)}
-              className={`neo-inset p-1 flex flex-col overflow-hidden cursor-pointer ${isToday ? 'ring-1 ring-blue-500 border-blue-500' : ''}`}>
+            <div key={i} onClick={() => handleDayClick(dateStr)}
+              className={`neo-inset p-1 flex flex-col overflow-hidden cursor-pointer relative ${isToday ? 'ring-1 ring-blue-500 border-blue-500' : ''}`}
+              style={bgColor ? { backgroundColor: bgColor + '30', borderColor: bgColor } : {}}>
               <span className={`text-[10px] font-bold leading-none mb-1 ${isToday ? 'text-blue-600' : 'text-muted'}`}>{d}</span>
               <div className="flex-1 overflow-y-auto no-scrollbar space-y-1">
-                
-                {/* Тренировки (выделены оранжевым) */}
                 {dayWorkouts.map((w: Workout) => (
-                  <div key={w.id} className="text-[7px] leading-tight px-1 py-0.5 rounded-sm truncate shadow-sm bg-orange-500 text-white">
-                    💪 {w.plan}
-                  </div>
+                  <div key={w.id} className="text-[7px] leading-tight px-1 py-0.5 rounded-sm truncate shadow-sm bg-orange-500 text-white">💪 {w.plan}</div>
                 ))}
-
-                {/* Задачи */}
                 {dayTasks.slice(0, 4).map((t: Task) => {
                   const topic = topics.find((tp: Topic) => tp.id === t.topicId);
                   const color = topic ? colorMap[topic.color as ThemeColor].hex : '#3b82f6';
                   return (
-                    <div key={t.id}
-                      className={`text-[7px] leading-tight px-1 py-0.5 rounded-sm truncate shadow-sm ${t.done ? 'opacity-40 line-through' : ''}`}
-                      style={{ backgroundColor: color, color: '#fff' }}>
+                    <div key={t.id} className={`text-[7px] leading-tight px-1 py-0.5 rounded-sm truncate shadow-sm ${t.done ? 'opacity-40 line-through' : ''}`} style={{ backgroundColor: color, color: '#fff' }}>
                       {t.title}
                     </div>
                   );

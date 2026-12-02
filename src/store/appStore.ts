@@ -3,15 +3,13 @@ import { persist } from 'zustand/middleware';
 import type { Topic, Task, Habit, Idea, FinanceEntry, ImportantDate, Workout, Attachment, Template, TemplateItem, WorkoutTemplate, Mood, Account, CategoryBudget, Asset, Category } from './types';
 
 interface AppState {
-  theme: 'light' | 'dark';
-  setTheme: (t: 'light' | 'dark') => void;
+  theme: 'light' | 'dark'; setTheme: (t: 'light' | 'dark') => void;
+  dayColors: Record<string, string>; setDayColor: (date: string, color: string) => void;
 
   topics: Topic[]; tasks: Task[]; habits: Habit[]; ideas: Idea[];
   finances: FinanceEntry[]; accounts: Account[]; budgets: CategoryBudget[]; assets: Asset[];
-  categories: Category[];
-  dates: ImportantDate[]; workouts: Workout[];
-  templates: Template[]; workoutTemplates: WorkoutTemplate[];
-  moods: Record<string, Mood>;
+  categories: Category[]; dates: ImportantDate[]; workouts: Workout[];
+  templates: Template[]; workoutTemplates: WorkoutTemplate[]; moods: Record<string, Mood>;
 
   addTopic: (t: Omit<Topic, 'id'>) => void; updateTopic: (id: string, patch: Partial<Topic>) => void; deleteTopic: (id: string) => void;
   addTask: (t: Omit<Task, 'id'>) => void; addQuickTask: (topicId: string, title: string, date: string) => void; updateTask: (id: string, patch: Partial<Task>) => void; deleteTask: (id: string) => void; toggleTask: (id: string) => void;
@@ -23,16 +21,13 @@ interface AppState {
   addAccount: (a: Omit<Account, 'id'>) => void; updateAccount: (id: string, patch: Partial<Account>) => void; deleteAccount: (id: string) => void;
   addCategory: (c: Omit<Category, 'id'>) => void; deleteCategory: (id: string) => void;
   addBudget: (b: CategoryBudget) => void;
-  addAsset: (a: Omit<Asset, 'id'>) => void; updateAsset: (id: string, patch: Partial<Asset>) => void; deleteAsset: (id: string) => void; addAssetPayment: (id: string, payment: Omit<AssetPayment, 'id'>) => void; deleteAssetPayment: (assetId: string, paymentId: string) => void;
+  addAsset: (a: Omit<Asset, 'id'>) => void; updateAsset: (id: string, patch: Partial<Asset>) => void; deleteAsset: (id: string) => void; addAssetPayment: (id: string, payment: Omit<Asset['payments'][0], 'id'>) => void; deleteAssetPayment: (assetId: string, paymentId: string) => void;
   addDate: (d: Omit<ImportantDate, 'id'>) => void; updateDate: (id: string, patch: Partial<ImportantDate>) => void; deleteDate: (id: string) => void;
   addWorkout: (w: Omit<Workout, 'id'>) => void; toggleWorkout: (id: string) => void; deleteWorkout: (id: string) => void;
   addTemplate: (t: Omit<Template, 'id'>) => void; deleteTemplate: (id: string) => void; applyTemplate: (id: string, date?: string) => void;
   addWorkoutTemplate: (t: Omit<WorkoutTemplate, 'id'>) => void; deleteWorkoutTemplate: (id: string) => void; updateWorkoutTemplate: (id: string, patch: Partial<WorkoutTemplate>) => void; applyWorkoutTemplate: (id: string, date: string) => void;
   setMood: (date: string, mood: Mood) => void;
 }
-
-// Убираем проблему с типом AssetPayment, импортируя его напрямую
-import type { AssetPayment } from './types';
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -41,13 +36,13 @@ export const useStore = create<AppState>()(
     (set, get) => ({
       theme: 'light',
       setTheme: (t) => { set({ theme: t }); document.documentElement.classList.toggle('dark', t === 'dark'); },
+      dayColors: {},
+      setDayColor: (date, color) => set((s) => ({ dayColors: { ...s.dayColors, [date]: color } })),
 
       topics: [], tasks: [], habits: [], ideas: [], finances: [], accounts: [], budgets: [], assets: [],
       categories: [
-        { id: 'c1', name: 'Еда', icon: '🍔', type: 'expense' },
-        { id: 'c2', name: 'Транспорт', icon: '🚗', type: 'expense' },
-        { id: 'c3', name: 'Жилье', icon: '🏠', type: 'expense' },
-        { id: 'c4', name: 'Здоровье', icon: '💊', type: 'expense' },
+        { id: 'c1', name: 'Еда', icon: '🍔', type: 'expense' }, { id: 'c2', name: 'Транспорт', icon: '🚗', type: 'expense' },
+        { id: 'c3', name: 'Жилье', icon: '🏠', type: 'expense' }, { id: 'c4', name: 'Здоровье', icon: '💊', type: 'expense' },
         { id: 'c5', name: 'Зарплата', icon: '💵', type: 'income' },
       ],
       dates: [], workouts: [], templates: [], workoutTemplates: [], moods: {},
@@ -61,9 +56,11 @@ export const useStore = create<AppState>()(
       updateTask: (id, patch) => set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
       deleteTask: (id) => set((s) => ({ tasks: s.tasks.filter((t) => t.id !== id) })),
       toggleTask: (id) => set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t)) })),
+      
       addSubtask: (taskId, title) => set((s) => ({ tasks: s.tasks.map((t) => t.id === taskId ? { ...t, subtasks: [...t.subtasks, { id: uid(), title, done: false }] } : t) })),
       toggleSubtask: (taskId, subId) => set((s) => ({ tasks: s.tasks.map((t) => t.id === taskId ? { ...t, subtasks: t.subtasks.map((st) => st.id === subId ? { ...st, done: !st.done } : st) } : t) })),
       deleteSubtask: (taskId, subId) => set((s) => ({ tasks: s.tasks.map((t) => t.id === taskId ? { ...t, subtasks: t.subtasks.filter((st) => st.id !== subId) } : t) })),
+      
       addAttachment: (taskId, att) => set((s) => ({ tasks: s.tasks.map((t) => t.id === taskId ? { ...t, attachments: [...t.attachments, { ...att, id: uid() }] } : t) })),
       deleteAttachment: (taskId, attId) => set((s) => ({ tasks: s.tasks.map((t) => t.id === taskId ? { ...t, attachments: t.attachments.filter((a) => a.id !== attId) } : t) })),
 
@@ -88,7 +85,6 @@ export const useStore = create<AppState>()(
       addCategory: (c) => set((s) => ({ categories: [...s.categories, { ...c, id: uid() }] })),
       deleteCategory: (id) => set((s) => ({ categories: s.categories.filter(c => c.id !== id) })),
       addBudget: (b) => set((s) => ({ budgets: [...s.budgets, b] })),
-      
       addAsset: (a) => set((s) => ({ assets: [...s.assets, { ...a, id: uid(), payments: [] }] })),
       updateAsset: (id, patch) => set((s) => ({ assets: s.assets.map(a => a.id === id ? { ...a, ...patch } : a) })),
       deleteAsset: (id) => set((s) => ({ assets: s.assets.filter(a => a.id !== id) })),
@@ -129,6 +125,6 @@ export const useStore = create<AppState>()(
       },
       setMood: (date, mood) => set((s) => ({ moods: { ...s.moods, [date]: mood } })),
     }),
-    { name: 'lifehub-local-v7' }
+    { name: 'lifehub-local-v8' }
   )
 );
