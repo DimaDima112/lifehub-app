@@ -13,7 +13,7 @@ interface AppState {
 
   addTopic: (t: Omit<Topic, 'id'>) => void; updateTopic: (id: string, patch: Partial<Topic>) => void; deleteTopic: (id: string) => void;
   addTask: (t: Omit<Task, 'id'>) => void; addQuickTask: (topicId: string, title: string, date: string) => void; updateTask: (id: string, patch: Partial<Task>) => void; deleteTask: (id: string) => void; toggleTask: (id: string) => void;
-  addSubtask: (taskId: string, title: string) => void; toggleSubtask: (taskId: string, subId: string) => void; deleteSubtask: (taskId: string, subId: string) => void;
+  addSubtask: (taskId: string, title: string) => void; toggleSubtask: (taskId: string, subId: string, date?: string) => void; deleteSubtask: (taskId: string, subId: string) => void;
   addAttachment: (taskId: string, att: Omit<Attachment, 'id'>) => void; deleteAttachment: (taskId: string, attId: string) => void;
   addHabit: (h: Omit<Habit, 'id'>) => void; deleteHabit: (id: string) => void; logHabit: (id: string, date: string, delta: number) => void;
   addIdea: (i: Omit<Idea, 'id'>) => void; updateIdea: (id: string, patch: Partial<Idea>) => void; updateIdeaInfo: (id: string, title: string, desc: string, topicId: string) => void; deleteIdea: (id: string) => void; addIdeaPhoto: (id: string, url: string) => void; deleteIdeaPhoto: (id: string, index: number) => void; addIdeaComment: (ideaId: string, text: string) => void; deleteIdeaComment: (ideaId: string, commentId: string) => void;
@@ -58,7 +58,18 @@ export const useStore = create<AppState>()(
       toggleTask: (id) => set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t)) })),
       
       addSubtask: (taskId, title) => set((s) => ({ tasks: s.tasks.map((t) => t.id === taskId ? { ...t, subtasks: [...t.subtasks, { id: uid(), title, done: false }] } : t) })),
-      toggleSubtask: (taskId, subId) => set((s) => ({ tasks: s.tasks.map((t) => t.id === taskId ? { ...t, subtasks: t.subtasks.map((st) => st.id === subId ? { ...st, done: !st.done } : st) } : t) })),
+      toggleSubtask: (taskId, subId, date) => set((s) => ({
+        tasks: s.tasks.map((t) => {
+          if (t.id !== taskId) return t;
+          return {
+            ...t,
+            subtasks: t.subtasks.map((st) => {
+              if (st.id !== subId) return st;
+              return { ...st, done: !st.done, completedDate: !st.done ? (date || new Date().toISOString().slice(0, 10)) : undefined };
+            })
+          };
+        })
+      })),
       deleteSubtask: (taskId, subId) => set((s) => ({ tasks: s.tasks.map((t) => t.id === taskId ? { ...t, subtasks: t.subtasks.filter((st) => st.id !== subId) } : t) })),
       
       addAttachment: (taskId, att) => set((s) => ({ tasks: s.tasks.map((t) => t.id === taskId ? { ...t, attachments: [...t.attachments, { ...att, id: uid() }] } : t) })),
@@ -126,6 +137,6 @@ export const useStore = create<AppState>()(
       },
       setMood: (date, mood) => set((s) => ({ moods: { ...s.moods, [date]: mood } })),
     }),
-    { name: 'lifehub-local-v9' }
+    { name: 'lifehub-local-v10' }
   )
 );

@@ -1,5 +1,5 @@
 export type ThemeColor = 'blue' | 'green' | 'red' | 'yellow' | 'purple' | 'orange';
-export interface Subtask { id: string; title: string; done: boolean; }
+export interface Subtask { id: string; title: string; done: boolean; completedDate?: string; }
 export interface Attachment { id: string; type: 'photo' | 'note'; url?: string; text?: string; }
 export interface Topic { id: string; name: string; color: ThemeColor; icon?: string; }
 
@@ -9,6 +9,7 @@ export interface Task {
   title: string;
   done: boolean;
   dueDate?: string;
+  endDate?: string;
   startTime?: string;
   endTime?: string;
   allDay?: boolean;

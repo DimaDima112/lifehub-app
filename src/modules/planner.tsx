@@ -20,14 +20,13 @@ export default function Planner() {
   } = useStore();
   
   const [expandedTask, setExpandedTask] = useState<string | null>(null);
-  
-  // Стейты для модалки
   const [showAdd, setShowAdd] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   
   const [editTitle, setEditTitle] = useState('');
   const [editTopicId, setEditTopicId] = useState('');
   const [editDueDate, setEditDueDate] = useState('');
+  const [editEndDate, setEditEndDate] = useState(''); // Новое поле
   const [editNotes, setEditNotes] = useState('');
   const [editPriority, setEditPriority] = useState<'' | 'low' | 'medium' | 'high'>('');
   const [editStartTime, setEditStartTime] = useState('');
@@ -38,8 +37,17 @@ export default function Planner() {
   const [formSubtasks, setFormSubtasks] = useState<Subtask[]>([]);
   const [newSub, setNewSub] = useState('');
 
+  // ЛОГИКА ОТОБРАЖЕНИЯ ПОВТОРЯЮЩИХСЯ ЗАДАЧ
   const dayTasks = tasks
-    .filter((t: Task) => !t.dueDate || t.dueDate === date)
+    .filter((t: Task) => {
+      // Показываем задачу, если она без даты, или если сегодня день начала
+      if (!t.dueDate || t.dueDate === date) return true;
+      // Или если сегодня находится в диапазоне между началом и концом
+      if (t.endDate && date >= t.dueDate && date <= t.endDate) return true;
+      return false;
+    })
+    // Убираем дубликаты (если задача попала по обоим условиям)
+    .filter((v, i, a) => a.findIndex(t => t.id === v.id) === i)
     .sort((a: Task, b: Task) => priorityVal[b.priority || ''] - priorityVal[a.priority || '']);
 
   const dayWorkouts = workouts.filter((w: Workout) => w.date === date);
@@ -57,6 +65,7 @@ export default function Planner() {
     setEditTitle('');
     setEditTopicId(topics[0]?.id || '');
     setEditDueDate(date);
+    setEditEndDate(date); // По умолчанию конец = началу
     setEditNotes('');
     setEditPriority('');
     setEditStartTime('');
@@ -75,6 +84,7 @@ export default function Planner() {
     setEditTitle(t.title);
     setEditTopicId(t.topicId);
     setEditDueDate(t.dueDate || '');
+    setEditEndDate(t.endDate || t.dueDate || '');
     setEditNotes(t.notes || '');
     setEditPriority(t.priority || '');
     setEditStartTime(t.startTime || '');
@@ -91,6 +101,7 @@ export default function Planner() {
     if (!editTitle.trim() || !editTopicId) return;
     const taskData = {
       title: editTitle.trim(), topicId: editTopicId, dueDate: editDueDate || undefined,
+      endDate: editEndDate || undefined, // Сохраняем дату окончания
       notes: editNotes.trim() || undefined, priority: editPriority || undefined,
       startTime: editStartTime || undefined, endTime: editEndTime || undefined,
       allDay: editAllDay, recurrence: editRecurrence, location: editLocation.trim() || undefined,
@@ -187,6 +198,7 @@ export default function Planner() {
                   <div className="text-[10px] text-muted flex flex-wrap gap-2 mt-0.5">
                     {t.allDay ? <span>Весь день</span> : t.startTime ? <span>⏰ {t.startTime}{t.endTime ? `-${t.endTime}` : ''}</span> : null}
                     {t.location && <span className="truncate">📍 {t.location}</span>}
+                    {t.endDate && t.endDate !== t.dueDate && <span className="text-blue-500 font-bold">до {formatDate(t.endDate)}</span>}
                   </div>
                 </div>
                 {topic && <span className="text-[10px] font-bold px-2 py-1 rounded-md text-white shadow-sm shrink-0" style={{ backgroundColor: c.hex }}>{topic.name}</span>}
@@ -203,9 +215,12 @@ export default function Planner() {
                     <div className="h-full bg-blue-500 transition-all" style={{ width: `${(doneSubs/totalSubs)*100}%` }} />
                   </div>
                   {t.subtasks.map(st => (
-                    <div key={st.id} className="flex items-center gap-2 py-1">
-                      <input type="checkbox" checked={st.done} onChange={() => toggleSubtask(t.id, st.id)} className="w-4 h-4 rounded accent-blue-600" />
-                      <span className={`text-xs ${st.done ? 'line-through text-muted' : 'text-main'}`}>{st.title}</span>
+                    <div key={st.id} className="flex items-center justify-between py-1">
+                      <div className="flex items-center gap-2">
+                        <input type="checkbox" checked={st.done} onChange={() => toggleSubtask(t.id, st.id, date)} className="w-4 h-4 rounded accent-blue-600" />
+                        <span className={`text-xs ${st.done ? 'line-through text-muted' : 'text-main'}`}>{st.title}</span>
+                      </div>
+                      {st.done && st.completedDate && <span className="text-[9px] text-muted">{formatDate(st.completedDate)}</span>}
                     </div>
                   ))}
                 </div>
@@ -248,9 +263,19 @@ export default function Planner() {
                   <select className="flex-1 neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editTopicId} onChange={e => setEditTopicId(e.target.value)}>
                     {topics.map((t: Topic) => <option key={t.id} value={t.id}>{t.name}</option>)}
                   </select>
-                  <input type="date" className="flex-1 neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editDueDate} onChange={e => setEditDueDate(e.target.value)} />
                 </div>
                 
+                <div className="flex gap-2">
+                  <div className="flex-1">
+                    <label className="text-[10px] font-bold text-muted uppercase mb-1 block">Дата начала</label>
+                    <input type="date" className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editDueDate} onChange={e => setEditDueDate(e.target.value)} />
+                  </div>
+                  <div className="flex-1">
+                    <label className="text-[10px] font-bold text-muted uppercase mb-1 block">Дата окончания</label>
+                    <input type="date" className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editEndDate} onChange={e => setEditEndDate(e.target.value)} />
+                  </div>
+                </div>
+
                 <div className="flex gap-2 items-center">
                   <label className="text-xs flex items-center gap-1"><input type="checkbox" checked={editAllDay} onChange={e => setEditAllDay(e.target.checked)} /> Весь день</label>
                   {!editAllDay && (
@@ -260,15 +285,6 @@ export default function Planner() {
                     </>
                   )}
                 </div>
-
-                <select className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editRecurrence} onChange={e => setEditRecurrence(e.target.value as any)}>
-                  <option value="none">Без повтора</option>
-                  <option value="daily">Каждый день</option>
-                  <option value="weekly">Каждую неделю</option>
-                  <option value="biweekly">Каждые 2 недели</option>
-                  <option value="monthly">Каждый месяц</option>
-                  <option value="yearly">Каждый год</option>
-                </select>
 
                 <input className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editLocation} onChange={e => setEditLocation(e.target.value)} placeholder="📍 Место / Адрес" />
                 <select className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editPriority} onChange={e => setEditPriority(e.target.value as any)}>
