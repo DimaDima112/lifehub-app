@@ -292,7 +292,9 @@ export default function Finance() {
           <div className="neo-inset p-4 space-y-2">
             <p className="text-sm font-bold text-main uppercase">Новая категория</p>
             <div className="flex gap-2">
-              <input className="w-16 text-center neo-inset px-2 py-2 text-xl bg-white dark:bg-slate-800" placeholder="📦" value={catIcon} onChange={e => setCatIcon(e.target.value)} maxLength={2} />
+              <select className="w-20 text-center neo-inset px-2 py-2 text-xl bg-white dark:bg-slate-800" value={catIcon} onChange={e => setCatIcon(e.target.value)}>
+                {['🍔','🚗','🏠','💊','🎬','👕','📱','📦','💵','🎁','✈️','🐶','☕','🛒','💡','📚'].map(icon => <option key={icon} value={icon}>{icon}</option>)}
+              </select>
               <input className="flex-1 min-w-0 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Название" value={catName} onChange={e => setCatName(e.target.value)} />
               <select className="w-24 neo-inset px-2 py-2 text-sm bg-white dark:bg-slate-800" value={catType} onChange={e => setCatType(e.target.value as any)}><option value="expense">Расход</option><option value="income">Доход</option></select>
               <button className="neo-accent px-4 rounded-lg" onClick={() => { if(catName) { addCategory({ name: catName, icon: catIcon, type: catType }); setCatName(''); } }}>+</button>
