@@ -259,7 +259,7 @@ export default function Planner() {
                 <div className="flex gap-2">
                   <div className="flex-1">
                     <label className="text-[10px] font-bold text-muted uppercase mb-1 block">Дата начала</label>
-                    <input type="date" className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editDueDate} onChange={e => setEditDueDate(e.target.value)} />
+                    <div className="flex-1"><label className="text-[10px] font-bold text-muted uppercase mb-1 block">Дата начала</label><input type="date" className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editDueDate} onChange={e => setEditDueDate(e.target.value)} /></div><div className="flex-1"><label className="text-[10px] font-bold text-muted uppercase mb-1 block">Дата окончания</label><input type="date" className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editEndDate} onChange={e => setEditEndDate(e.target.value)} /></div>
                   </div>
                   <div className="flex-1">
                     <label className="text-[10px] font-bold text-muted uppercase mb-1 block">Дата окончания</label>
