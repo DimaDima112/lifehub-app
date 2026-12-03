@@ -262,7 +262,6 @@ export default function Planner() {
               </div>
               <div className="flex-1 min-w-0">
                 <span className="text-sm font-medium text-main block truncate">{w.plan}</span>
-                {(w.sets || w.reps) && <span className="text-[10px] text-muted">{w.sets} подх. × {w.reps} повт.</span>}
               </div>
               {/* Цветной бейдж слота */}
               <span className={`text-[10px] font-bold px-2 py-1 rounded-md shrink-0 ${sc.bg} ${sc.text}`}>

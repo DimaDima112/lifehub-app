@@ -5,7 +5,6 @@ import type { Topic, Task, Habit, Idea, FinanceEntry, ImportantDate, Workout, At
 interface AppState {
   theme: 'light' | 'dark'; setTheme: (t: 'light' | 'dark') => void;
   dayColors: Record<string, string>; setDayColor: (date: string, color: string) => void;
-
   topics: Topic[]; tasks: Task[]; habits: Habit[]; ideas: Idea[];
   finances: FinanceEntry[]; accounts: Account[]; budgets: CategoryBudget[]; assets: Asset[];
   categories: Category[]; dates: ImportantDate[]; workouts: Workout[]; shoppingList: ShoppingItem[];
@@ -137,7 +136,9 @@ export const useStore = create<AppState>()(
       applyWorkoutTemplate: (id, date) => {
         const tpl = get().workoutTemplates.find((t) => t.id === id);
         if (!tpl) return;
-        const newWorkouts: Workout[] = tpl.exercises.map((ex) => ({ id: uid(), date, slot: 'day', plan: ex.name, sets: ex.sets, reps: ex.reps, done: false }));
+        const newWorkouts: Workout[] = tpl.exercises.map((ex) => ({ 
+          id: uid(), date, slot: tpl.slot, plan: tpl.name, exercises: tpl.exercises, done: false 
+        }));
         set((s) => ({ workouts: [...s.workouts, ...newWorkouts] }));
       },
       setMood: (date, mood) => set((s) => ({ moods: { ...s.moods, [date]: mood } })),
@@ -147,6 +148,6 @@ export const useStore = create<AppState>()(
       deleteShoppingItem: (id) => set((s) => ({ shoppingList: s.shoppingList.filter(i => i.id !== id) })),
       clearShoppingList: () => set({ shoppingList: [] }),
     }),
-    { name: 'lifehub-local-v12' }
+    { name: 'lifehub-local-v13' }
   )
 );
