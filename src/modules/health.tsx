@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../store/appStore';
 import HealthChart from '../components/HealthChart';
 import { toast } from 'sonner';
-import type { Workout, WorkoutExercise } from '../store/types';
+import type { WorkoutExercise } from '../store/types';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const slotLabel: Record<'morning' | 'day' | 'evening', string> = {
