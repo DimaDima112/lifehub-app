@@ -288,7 +288,7 @@ export default function Finance() {
       )}
 
       {tab === 'categories' && (
-        <div className="space-y-4">
+        <div className="space-y-6">
           <div className="neo-inset p-4 space-y-2">
             <p className="text-sm font-bold text-main uppercase">Новая категория</p>
             <div className="flex gap-2">
@@ -300,16 +300,30 @@ export default function Finance() {
               <button className="neo-accent px-4 rounded-lg" onClick={() => { if(catName) { addCategory({ name: catName, icon: catIcon, type: catType }); setCatName(''); } }}>+</button>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            {categories.map(c => (
-              <div key={c.id} className="flex justify-between items-center p-3 neo-raised text-sm overflow-hidden">
-                <span className="font-bold truncate mr-1">{c.icon} {c.name}</span>
-                <div className="flex gap-1 shrink-0">
-                  <span className="text-[10px] text-muted uppercase hidden sm:block">{c.type === 'income' ? 'доход' : 'расход'}</span>
+
+          {/* РАЗДЕЛЕНИЕ КАТЕГОРИЙ НА РАСХОДЫ И ДОХОДЫ */}
+          <div>
+            <h3 className="font-bold text-sm text-red-500 uppercase tracking-wide mb-2">Расходы</h3>
+            <div className="grid grid-cols-2 gap-2">
+              {categories.filter(c => c.type === 'expense').map(c => (
+                <div key={c.id} className="flex justify-between items-center p-3 neo-raised text-sm overflow-hidden">
+                  <span className="font-bold truncate mr-1">{c.icon} {c.name}</span>
                   <button className="text-muted hover:text-red-500 w-6 h-6 flex items-center justify-center neo-btn" onClick={() => { if(confirm('Удалить?')) deleteCategory(c.id); }}>✕</button>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <h3 className="font-bold text-sm text-green-600 uppercase tracking-wide mb-2">Доходы</h3>
+            <div className="grid grid-cols-2 gap-2">
+              {categories.filter(c => c.type === 'income').map(c => (
+                <div key={c.id} className="flex justify-between items-center p-3 neo-raised text-sm overflow-hidden">
+                  <span className="font-bold truncate mr-1">{c.icon} {c.name}</span>
+                  <button className="text-muted hover:text-red-500 w-6 h-6 flex items-center justify-center neo-btn" onClick={() => { if(confirm('Удалить?')) deleteCategory(c.id); }}>✕</button>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}

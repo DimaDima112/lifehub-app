@@ -67,7 +67,15 @@ export default function Dashboard() {
           if (d === null) return <div key={i} className="rounded-lg bg-black/5 dark:bg-white/5" />;
           const dateStr = `${year}-${pad(month + 1)}-${pad(d)}`;
           const isToday = dateStr === today();
-          const dayTasks = tasks.filter((t: Task) => t.dueDate === dateStr);
+          
+          // ИСПРАВЛЕННАЯ ЛОГИКА ДЛЯ ЗАДАЧ (учитываем endDate)
+          const dayTasks = tasks.filter((t: Task) => {
+            if (!t.dueDate && !t.endDate) return false;
+            if (t.dueDate === dateStr) return true;
+            if (t.dueDate && t.endDate && dateStr >= t.dueDate && dateStr <= t.endDate) return true;
+            return false;
+          });
+
           const dayWorkouts = workouts.filter((w: Workout) => w.date === dateStr);
           const bgColor = dayColors[dateStr];
 
@@ -89,6 +97,7 @@ export default function Dashboard() {
                     </div>
                   );
                 })}
+                {dayTasks.length > 4 && <div className="text-[7px] text-muted text-center">+{dayTasks.length - 4}</div>}
               </div>
             </div>
           );
