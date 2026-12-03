@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../store/appStore';
 import HealthChart from '../components/HealthChart';
 import { toast } from 'sonner';
-import type { Workout, WorkoutExercise } from '../store/types';
+import type { WorkoutExercise } from '../store/types';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const slotConfig: Record<string, { label: string, color: string, bg: string, text: string }> = {
@@ -13,7 +13,7 @@ const slotConfig: Record<string, { label: string, color: string, bg: string, tex
 
 export default function Health() {
   const { 
-    workouts, addWorkout, toggleWorkout, deleteWorkout,
+    workouts, toggleWorkout, deleteWorkout,
     workoutTemplates, addWorkoutTemplate, deleteWorkoutTemplate, updateWorkoutTemplate, applyWorkoutTemplate 
   } = useStore();
   
