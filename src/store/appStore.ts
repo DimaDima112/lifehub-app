@@ -133,13 +133,20 @@ export const useStore = create<AppState>()(
       addWorkoutTemplate: (t) => set((s) => ({ workoutTemplates: [...s.workoutTemplates, { ...t, id: uid() }] })),
       deleteWorkoutTemplate: (id) => set((s) => ({ workoutTemplates: s.workoutTemplates.filter((t) => t.id !== id) })),
       updateWorkoutTemplate: (id, patch) => set((s) => ({ workoutTemplates: s.workoutTemplates.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
+      
       applyWorkoutTemplate: (id, date) => {
         const tpl = get().workoutTemplates.find((t) => t.id === id);
         if (!tpl) return;
-        const newWorkouts: Workout[] = tpl.exercises.map((ex) => ({ 
-          id: uid(), date, slot: tpl.slot, plan: tpl.name, exercises: tpl.exercises, done: false 
-        }));
-        set((s) => ({ workouts: [...s.workouts, ...newWorkouts] }));
+        // Исправлено: создаем ОДНУ запись тренировки, а не по одной на каждое упражнение
+        const newWorkout: Workout = {
+          id: uid(),
+          date: date,
+          slot: tpl.slot,
+          plan: tpl.name,
+          exercises: tpl.exercises,
+          done: false,
+        };
+        set((s) => ({ workouts: [...s.workouts, newWorkout] }));
       },
       setMood: (date, mood) => set((s) => ({ moods: { ...s.moods, [date]: mood } })),
       
@@ -148,6 +155,6 @@ export const useStore = create<AppState>()(
       deleteShoppingItem: (id) => set((s) => ({ shoppingList: s.shoppingList.filter(i => i.id !== id) })),
       clearShoppingList: () => set({ shoppingList: [] }),
     }),
-    { name: 'lifehub-local-v13' }
+    { name: 'lifehub-local-v14' }
   )
 );
