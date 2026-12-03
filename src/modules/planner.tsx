@@ -9,6 +9,12 @@ import ProgressBar from '../components/ProgressBar';
 const today = () => new Date().toISOString().slice(0, 10);
 const priorityVal: Record<string, number> = { high: 3, medium: 2, low: 1, '': 0 };
 
+const slotConfig: Record<string, { label: string, color: string, bg: string, text: string }> = {
+  morning: { label: 'Утро', color: '#f59e0b', bg: 'bg-amber-100', text: 'text-amber-700' },
+  day: { label: 'День', color: '#3b82f6', bg: 'bg-blue-100', text: 'text-blue-700' },
+  evening: { label: 'Вечер', color: '#8b5cf6', bg: 'bg-purple-100', text: 'text-purple-700' },
+};
+
 export default function Planner() {
   const { date: urlDate } = useParams();
   const navigate = useNavigate();
@@ -37,7 +43,6 @@ export default function Planner() {
   const [formSubtasks, setFormSubtasks] = useState<Subtask[]>([]);
   const [newSub, setNewSub] = useState('');
 
-  // ЛОГИКА ОТОБРАЖЕНИЯ: исправлено, теперь берет endDate
   const dayTasks = tasks
     .filter((t: Task) => {
       if (!t.dueDate && !t.endDate) return true; 
@@ -135,7 +140,6 @@ export default function Planner() {
       
       <ProgressBar done={dayTasks.filter(t => t.done).length + dayWorkouts.filter(w => w.done).length} total={dayTasks.length + dayWorkouts.length} />
 
-      {/* БЛОК НАПОМИНАНИЙ */}
       {dayReminders.length > 0 && (
         <div className="mb-4">
           <h2 className="font-bold text-sm mb-2 text-main uppercase tracking-wide text-orange-500">Напоминания</h2>
@@ -217,7 +221,6 @@ export default function Planner() {
 
               {isExpanded && (
                 <div className="px-3 pb-3 pt-1 bg-gray-50 dark:bg-slate-800/50 border-t dark:border-slate-700">
-                  {/* ВЫВОД ОПИСАНИЯ ПРИ РАСКРЫТИИ */}
                   {t.notes && <p className="text-xs text-muted italic mb-2 pb-2 border-b dark:border-slate-700">{t.notes}</p>}
                   
                   {totalSubs > 0 ? (
@@ -250,17 +253,25 @@ export default function Planner() {
 
       <h2 className="font-bold text-sm mb-2 text-main uppercase tracking-wide">Тренировки ({activeWorkouts.length})</h2>
       <div className="space-y-2 mb-6">
-        {activeWorkouts.map((w: Workout) => (
-          <div key={w.id} className="flex items-center gap-3 p-3 neo-raised border-l-4 border-l-orange-500">
-            <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-center">
-              <input type="checkbox" className="w-5 h-5 rounded accent-orange-500 cursor-pointer" onChange={() => toggleWorkout(w.id)} />
+        {activeWorkouts.map((w: Workout) => {
+          const sc = slotConfig[w.slot] || slotConfig.day;
+          return (
+            <div key={w.id} className="flex items-center gap-3 p-3 neo-raised border-l-4" style={{ borderLeftColor: sc.color }}>
+              <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-center">
+                <input type="checkbox" className="w-5 h-5 rounded cursor-pointer" style={{ accentColor: sc.color }} onChange={() => toggleWorkout(w.id)} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <span className="text-sm font-medium text-main block truncate">{w.plan}</span>
+                {(w.sets || w.reps) && <span className="text-[10px] text-muted">{w.sets} подх. × {w.reps} повт.</span>}
+              </div>
+              {/* Цветной бейдж слота */}
+              <span className={`text-[10px] font-bold px-2 py-1 rounded-md shrink-0 ${sc.bg} ${sc.text}`}>
+                {sc.label}
+              </span>
             </div>
-            <div className="flex-1 min-w-0">
-              <span className="text-sm font-medium text-main block truncate">{w.plan}</span>
-              {(w.sets || w.reps) && <span className="text-[10px] text-muted">{w.sets} подх. × {w.reps} повт.</span>}
-            </div>
-          </div>
-        ))}
+          );
+        })}
+        {activeWorkouts.length === 0 && <p className="text-muted text-xs text-center py-2">Тренировок нет</p>}
       </div>
 
       <button onClick={openAddModal} className="fixed bottom-24 right-4 w-14 h-14 rounded-full neo-primary flex items-center justify-center text-2xl font-light shadow-xl z-40 transition-transform active:scale-95">+</button>
