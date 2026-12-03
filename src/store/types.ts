@@ -24,7 +24,7 @@ export interface Task {
 export interface Habit { id: string; name: string; category: 'mind' | 'strength' | 'endurance' | 'other'; color: ThemeColor; dailyTarget: number; logs: Record<string, number>; }
 export interface IdeaComment { id: string; text: string; date: string; }
 export interface Idea { id: string; topicId: string; title: string; description: string; status: 'success' | 'fail' | 'pending'; photos: string[]; date: string; comments?: IdeaComment[]; }
-export interface ImportantDate { id: string; title: string; date: string; phone?: string; note?: string; reminderDays: number; recurring?: 'none' | 'monthly' | 'yearly'; }
+export interface ImportantDate { id: string; title: string; date: string; phone?: string; note?: string; reminderDays: number; recurring?: 'none' | 'monthly' | 'yearly'; type?: 'birthday' | 'wedding' | 'payment' | 'other'; }
 export interface Workout { id: string; date: string; slot: 'morning' | 'day' | 'evening'; plan: string; sets?: number; reps?: number; done: boolean; progressPhoto?: string; }
 export interface TemplateItem { title: string; subtasks: string[]; }
 export interface Template { id: string; name: string; topicId?: string; items: TemplateItem[]; }
@@ -39,3 +39,5 @@ export interface CategoryBudget { categoryId: string; limit: number; }
 export type AssetType = 'real_estate' | 'bank' | 'transport' | 'business' | 'other';
 export interface AssetPayment { id: string; month: string; type: 'income' | 'expense'; amount: number; description: string; }
 export interface Asset { id: string; name: string; type: AssetType; description?: string; value: number; currency: string; payments?: AssetPayment[]; }
+
+export interface ShoppingItem { id: string; name: string; done: boolean; }

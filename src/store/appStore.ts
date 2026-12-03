@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Topic, Task, Habit, Idea, FinanceEntry, ImportantDate, Workout, Attachment, Template, TemplateItem, WorkoutTemplate, Mood, Account, CategoryBudget, Asset, Category, AssetPayment } from './types';
+import type { Topic, Task, Habit, Idea, FinanceEntry, ImportantDate, Workout, Attachment, Template, TemplateItem, WorkoutTemplate, Mood, Account, CategoryBudget, Asset, Category, AssetPayment, ShoppingItem } from './types';
 
 interface AppState {
   theme: 'light' | 'dark'; setTheme: (t: 'light' | 'dark') => void;
@@ -8,12 +8,12 @@ interface AppState {
 
   topics: Topic[]; tasks: Task[]; habits: Habit[]; ideas: Idea[];
   finances: FinanceEntry[]; accounts: Account[]; budgets: CategoryBudget[]; assets: Asset[];
-  categories: Category[]; dates: ImportantDate[]; workouts: Workout[];
+  categories: Category[]; dates: ImportantDate[]; workouts: Workout[]; shoppingList: ShoppingItem[];
   templates: Template[]; workoutTemplates: WorkoutTemplate[]; moods: Record<string, Mood>;
 
   addTopic: (t: Omit<Topic, 'id'>) => void; updateTopic: (id: string, patch: Partial<Topic>) => void; deleteTopic: (id: string) => void;
   addTask: (t: Omit<Task, 'id'>) => void;
-  addTaskWithEndDate: (t: Omit<Task, 'id'>) => void; // Новый метод
+  addTaskWithEndDate: (t: Omit<Task, 'id'>) => void;
   addQuickTask: (topicId: string, title: string, date: string) => void;
   updateTask: (id: string, patch: Partial<Task>) => void; deleteTask: (id: string) => void; toggleTask: (id: string) => void;
   addSubtask: (taskId: string, title: string) => void; toggleSubtask: (taskId: string, subId: string, date?: string) => void; deleteSubtask: (taskId: string, subId: string) => void;
@@ -30,6 +30,7 @@ interface AppState {
   addTemplate: (t: Omit<Template, 'id'>) => void; deleteTemplate: (id: string) => void; applyTemplate: (id: string, date?: string) => void;
   addWorkoutTemplate: (t: Omit<WorkoutTemplate, 'id'>) => void; deleteWorkoutTemplate: (id: string) => void; updateWorkoutTemplate: (id: string, patch: Partial<WorkoutTemplate>) => void; applyWorkoutTemplate: (id: string, date: string) => void;
   setMood: (date: string, mood: Mood) => void;
+  addShoppingItem: (name: string) => void; toggleShoppingItem: (id: string) => void; deleteShoppingItem: (id: string) => void; clearShoppingList: () => void;
 }
 
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -42,7 +43,7 @@ export const useStore = create<AppState>()(
       dayColors: {},
       setDayColor: (date, color) => set((s) => ({ dayColors: { ...s.dayColors, [date]: color } })),
 
-      topics: [], tasks: [], habits: [], ideas: [], finances: [], accounts: [], budgets: [], assets: [],
+      topics: [], tasks: [], habits: [], ideas: [], finances: [], accounts: [], budgets: [], assets: [], shoppingList: [],
       categories: [
         { id: 'c1', name: 'Еда', icon: '🍔', type: 'expense' }, { id: 'c2', name: 'Транспорт', icon: '🚗', type: 'expense' },
         { id: 'c3', name: 'Жилье', icon: '🏠', type: 'expense' }, { id: 'c4', name: 'Здоровье', icon: '💊', type: 'expense' },
@@ -55,10 +56,7 @@ export const useStore = create<AppState>()(
       deleteTopic: (id) => set((s) => ({ topics: s.topics.filter((t) => t.id !== id), tasks: s.tasks.filter((t) => t.topicId !== id), ideas: s.ideas.filter((i) => i.topicId !== id) })),
 
       addTask: (t) => set((s) => ({ tasks: [...s.tasks, { ...t, id: uid() }] })),
-      
-      // Новый метод, который принимает все поля, включая endDate
-      addTaskWithEndDate: (t) => set((s) => ({ tasks: [...s.tasks, { ...t, id: uid(), subtasks: [], attachments: [] }] })),
-      
+      addTaskWithEndDate: (t) => set((s) => ({ tasks: [...s.tasks, { ...t, id: uid() }] })),
       addQuickTask: (topicId, title, date) => set((s) => ({ tasks: [...s.tasks, { id: uid(), topicId, title, done: false, dueDate: date, subtasks: [], attachments: [] }] })),
       updateTask: (id, patch) => set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
       deleteTask: (id) => set((s) => ({ tasks: s.tasks.filter((t) => t.id !== id) })),
@@ -143,7 +141,12 @@ export const useStore = create<AppState>()(
         set((s) => ({ workouts: [...s.workouts, ...newWorkouts] }));
       },
       setMood: (date, mood) => set((s) => ({ moods: { ...s.moods, [date]: mood } })),
+      
+      addShoppingItem: (name) => set((s) => ({ shoppingList: [...s.shoppingList, { id: uid(), name, done: false }] })),
+      toggleShoppingItem: (id) => set((s) => ({ shoppingList: s.shoppingList.map(i => i.id === id ? { ...i, done: !i.done } : i) })),
+      deleteShoppingItem: (id) => set((s) => ({ shoppingList: s.shoppingList.filter(i => i.id !== id) })),
+      clearShoppingList: () => set({ shoppingList: [] }),
     }),
-    { name: 'lifehub-local-v11' }
+    { name: 'lifehub-local-v12' }
   )
 );

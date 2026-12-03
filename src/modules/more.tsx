@@ -2,11 +2,12 @@ import { Link } from 'react-router-dom';
 
 const links = [
   { path: '/habits', label: 'Привычки', icon: '🔥' },
+  { path: '/analytics', label: 'Аналитика', icon: '📊' },
   { path: '/ideas', label: 'Идеи', icon: '💡' },
   { path: '/year', label: 'Год', icon: '🗓️' },
-  { path: '/dates', label: 'Даты', icon: '📌' },
+  { path: '/dates', label: 'Напоминания', icon: '🔔' },
   { path: '/health', label: 'Спорт', icon: '💪' },
-  { path: '/templates', label: 'Шаблоны', icon: '📋' },
+  { path: '/shopping', label: 'Покупки', icon: '🛒' },
   { path: '/settings', label: 'Настройки', icon: '⚙️' },
   { path: '/topics', label: 'Темы', icon: '📁' },
 ];

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useStore } from '../store/appStore';
 import { colorMap } from '../utils/colors';
-import type { Task, Habit, Workout, Topic, ThemeColor, Subtask } from '../store/types';
+import type { Task, Habit, Workout, Topic, ThemeColor, Subtask, ImportantDate } from '../store/types';
 import { formatDate } from '../utils/formatDate';
 import ProgressBar from '../components/ProgressBar';
 
@@ -16,7 +16,7 @@ export default function Planner() {
 
   const { 
     topics, tasks, toggleTask, habits, logHabit, workouts, toggleWorkout, 
-    updateTask, deleteTask, addTaskWithEndDate, toggleSubtask
+    updateTask, deleteTask, addTaskWithEndDate, toggleSubtask, dates
   } = useStore();
   
   const [expandedTask, setExpandedTask] = useState<string | null>(null);
@@ -37,12 +37,12 @@ export default function Planner() {
   const [formSubtasks, setFormSubtasks] = useState<Subtask[]>([]);
   const [newSub, setNewSub] = useState('');
 
-  // ЛОГИКА ОТОБРАЖЕНИЯ: задача показывается, если сегодня день начала ИЛИ если сегодня в диапазоне до endDate
+  // ЛОГИКА ОТОБРАЖЕНИЯ: исправлено, теперь берет endDate
   const dayTasks = tasks
     .filter((t: Task) => {
-      if (!t.dueDate && !t.endDate) return true; // Без дат показываем всегда
-      if (t.dueDate === date) return true; // Сегодня день начала
-      if (t.dueDate && t.endDate && date >= t.dueDate && date <= t.endDate) return true; // Сегодня в диапазоне
+      if (!t.dueDate && !t.endDate) return true; 
+      if (t.dueDate === date) return true; 
+      if (t.dueDate && t.endDate && date >= t.dueDate && date <= t.endDate) return true;
       return false;
     })
     .filter((v, i, a) => a.findIndex(t => t.id === v.id) === i)
@@ -51,6 +51,7 @@ export default function Planner() {
   const dayWorkouts = workouts.filter((w: Workout) => w.date === date);
   const activeTasks = dayTasks.filter((t: Task) => !t.done);
   const activeWorkouts = dayWorkouts.filter((w: Workout) => !w.done);
+  const dayReminders = dates.filter((d: ImportantDate) => d.date === date);
 
   const shiftDay = (delta: number) => {
     const d = new Date(date);
@@ -100,7 +101,7 @@ export default function Planner() {
     const taskData = {
       title: editTitle.trim(), topicId: editTopicId, 
       dueDate: editDueDate || undefined,
-      endDate: editEndDate || undefined, // Сохраняем дату окончания
+      endDate: editEndDate || undefined,
       notes: editNotes.trim() || undefined, priority: editPriority || undefined,
       startTime: editStartTime || undefined, endTime: editEndTime || undefined,
       allDay: editAllDay, recurrence: editRecurrence, location: editLocation.trim() || undefined,
@@ -133,6 +134,22 @@ export default function Planner() {
       </div>
       
       <ProgressBar done={dayTasks.filter(t => t.done).length + dayWorkouts.filter(w => w.done).length} total={dayTasks.length + dayWorkouts.length} />
+
+      {/* БЛОК НАПОМИНАНИЙ */}
+      {dayReminders.length > 0 && (
+        <div className="mb-4">
+          <h2 className="font-bold text-sm mb-2 text-main uppercase tracking-wide text-orange-500">Напоминания</h2>
+          <div className="space-y-1">
+            {dayReminders.map(r => (
+              <div key={r.id} className="flex items-center gap-2 p-2 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-lg text-sm">
+                <span>🔔</span>
+                <span className="font-medium text-orange-700 dark:text-orange-300">{r.title}</span>
+                {r.note && <span className="text-xs text-orange-600/70 ml-auto truncate">{r.note}</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <h2 className="font-bold text-sm mb-2 text-main uppercase tracking-wide mt-4">Привычки</h2>
       <div className="space-y-2 mb-6">
@@ -198,24 +215,31 @@ export default function Planner() {
                 <button onClick={(e) => openEditModal(e, t)} className="text-muted hover:text-blue-500 w-8 h-8 flex items-center justify-center neo-btn rounded-md shrink-0">⚙️</button>
               </div>
 
-              {isExpanded && totalSubs > 0 && (
+              {isExpanded && (
                 <div className="px-3 pb-3 pt-1 bg-gray-50 dark:bg-slate-800/50 border-t dark:border-slate-700">
-                  <div className="flex justify-between text-[10px] text-muted mb-1">
-                    <span>Подзадачи</span>
-                    <span>{doneSubs}/{totalSubs}</span>
-                  </div>
-                  <div className="w-full h-1.5 neo-inset rounded-full overflow-hidden mb-2">
-                    <div className="h-full bg-blue-500 transition-all" style={{ width: `${(doneSubs/totalSubs)*100}%` }} />
-                  </div>
-                  {t.subtasks.map(st => (
-                    <div key={st.id} className="flex items-center justify-between py-1">
-                      <div className="flex items-center gap-2">
-                        <input type="checkbox" checked={st.done} onChange={() => toggleSubtask(t.id, st.id, date)} className="w-4 h-4 rounded accent-blue-600" />
-                        <span className={`text-xs ${st.done ? 'line-through text-muted' : 'text-main'}`}>{st.title}</span>
+                  {/* ВЫВОД ОПИСАНИЯ ПРИ РАСКРЫТИИ */}
+                  {t.notes && <p className="text-xs text-muted italic mb-2 pb-2 border-b dark:border-slate-700">{t.notes}</p>}
+                  
+                  {totalSubs > 0 ? (
+                    <>
+                      <div className="flex justify-between text-[10px] text-muted mb-1">
+                        <span>Подзадачи</span>
+                        <span>{doneSubs}/{totalSubs}</span>
                       </div>
-                      {st.done && st.completedDate && <span className="text-[9px] text-muted">{formatDate(st.completedDate)}</span>}
-                    </div>
-                  ))}
+                      <div className="w-full h-1.5 neo-inset rounded-full overflow-hidden mb-2">
+                        <div className="h-full bg-blue-500 transition-all" style={{ width: `${(doneSubs/totalSubs)*100}%` }} />
+                      </div>
+                      {t.subtasks.map(st => (
+                        <div key={st.id} className="flex items-center justify-between py-1">
+                          <div className="flex items-center gap-2">
+                            <input type="checkbox" checked={st.done} onChange={() => toggleSubtask(t.id, st.id, date)} className="w-4 h-4 rounded accent-blue-600" />
+                            <span className={`text-xs ${st.done ? 'line-through text-muted' : 'text-main'}`}>{st.title}</span>
+                          </div>
+                          {st.done && st.completedDate && <span className="text-[9px] text-muted">{formatDate(st.completedDate)}</span>}
+                        </div>
+                      ))}
+                    </>
+                  ) : !t.notes && <p className="text-xs text-muted">Нет подзадач</p>}
                 </div>
               )}
             </div>
@@ -258,7 +282,6 @@ export default function Planner() {
                   </select>
                 </div>
                 
-                {/* ПОЛЯ ДАТ (исправлено, без дублей) */}
                 <div className="flex gap-2">
                   <div className="flex-1">
                     <label className="text-[10px] font-bold text-muted uppercase mb-1 block">Дата начала</label>
