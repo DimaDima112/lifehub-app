@@ -24,7 +24,7 @@ export default function Finance() {
     categories, addCategory, deleteCategory, budgets, addBudget, 
     assets, addAsset, updateAsset, deleteAsset, addAssetPayment, deleteAssetPayment,
     recurrences, addRecurrence, deleteRecurrence,
-    debts, addDebt, updateDebt, deleteDebt
+    debts, addDebt, deleteDebt
   } = useStore();
   
   const [tab, setTab] = useState<'overview' | 'accounts' | 'assets' | 'budgets' | 'categories' | 'debts' | 'recurrences'>('overview');

@@ -23,12 +23,7 @@ export default function IdeaCard({ idea, color }: { idea: Idea; color: ThemeColo
   
   const c = colorMap[color];
 
-  const fileToBase64 = (file: File) =>
-    new Promise<string>((res) => {
-      const r = new FileReader();
-      r.onload = () => res(r.result as string);
-      r.readAsDataURL(file);
-    });
+  
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
