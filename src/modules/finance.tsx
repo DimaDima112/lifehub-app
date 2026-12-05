@@ -99,8 +99,25 @@ export default function Finance() {
     }
 
     if (!source.trim()) return toast.error('Укажите источник');
-    if (editId) { deleteFinance(editId); addFinance({ date, type, amount: num, source: source.trim(), categoryId, accountId }); setEditId(null); toast.success('Обновлено'); }
-    else { addFinance({ date, type, amount: num, source: source.trim(), categoryId, accountId }); toast.success('Добавлено'); }
+
+    // Обновляем баланс счета при добавлении транзакции
+    if (accountId) {
+      const acc = accounts.find(a => a.id === accountId);
+      if (acc) {
+        const newBalance = type === 'income' ? acc.balance + num : acc.balance - num;
+        updateAccount(accountId, { balance: newBalance });
+      }
+    }
+
+    if (editId) { 
+      deleteFinance(editId); 
+      addFinance({ date, type, amount: num, source: source.trim(), categoryId, accountId }); 
+      setEditId(null); toast.success('Обновлено'); 
+    }
+    else { 
+      addFinance({ date, type, amount: num, source: source.trim(), categoryId, accountId }); 
+      toast.success('Добавлено'); 
+    }
     setAmount(''); setSource(''); setCategoryId(''); setDate(today());
   };
 
@@ -240,12 +257,13 @@ export default function Finance() {
                 <div className="space-y-1.5">
                   {entries.map((f: FinanceEntry) => {
                     const cat = categories.find(c => c.id === f.categoryId);
+                    const acc = accounts.find(a => a.id === f.accountId);
                     return (
                       <div key={f.id} className="flex items-center gap-3 p-3 neo-raised text-sm overflow-hidden">
                         <span className="text-xl shrink-0">{cat?.icon || (f.type === 'income' ? '💵' : '🛒')}</span>
                         <div className="flex-1 min-w-0 pr-1">
                           <span className="font-medium truncate block text-main">{f.source}</span>
-                          <span className="text-[10px] text-muted truncate block">{cat?.name || 'Без категории'}</span>
+                          <span className="text-[10px] text-muted truncate block">{cat?.name || 'Без категории'} {acc ? `• ${acc.name}` : ''}</span>
                         </div>
                         <span className={`font-bold shrink-0 ${f.type === 'income' ? 'text-green-600' : 'text-red-600'}`}>{f.type === 'income' ? '+' : '−'}{fmtMoney(f.amount)}</span>
                         <div className="flex gap-1 shrink-0">
@@ -301,7 +319,6 @@ export default function Finance() {
             </div>
           </div>
 
-          {/* РАЗДЕЛЕНИЕ КАТЕГОРИЙ НА РАСХОДЫ И ДОХОДЫ */}
           <div>
             <h3 className="font-bold text-sm text-red-500 uppercase tracking-wide mb-2">Расходы</h3>
             <div className="grid grid-cols-2 gap-2">
