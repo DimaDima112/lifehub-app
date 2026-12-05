@@ -206,6 +206,6 @@ export const useStore = create<AppState>()(
       deleteShoppingItem: (id) => set((s) => ({ shoppingList: s.shoppingList.filter(i => i.id !== id) })),
       clearShoppingList: () => set({ shoppingList: [] }),
     }),
-    { name: 'lifehub-local-v18' }
+    { name: 'lifehub-local-v19' }
   )
 );
