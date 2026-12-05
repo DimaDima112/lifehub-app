@@ -183,7 +183,10 @@ export default function Planner() {
         })}
       </div>
 
-      <h2 className="font-bold text-sm mb-2 text-main uppercase tracking-wide">Задачи ({activeTasks.length})</h2>
+      <div className="flex justify-between items-center mb-2">
+        <h2 className="font-bold text-sm text-main uppercase tracking-wide">Задачи ({activeTasks.length})</h2>
+        <button onClick={() => setSelectedTasks(selectedTasks.length > 0 ? [] : activeTasks.map(t => t.id))} className="text-[10px] neo-btn px-2 py-1 text-muted">{selectedTasks.length > 0 ? 'Отменить' : 'Выбрать все'}</button>
+      </div>
       <div className="space-y-2 mb-6">
         {activeTasks.map((t: Task) => {
           const topic = topics.find((tp: Topic) => tp.id === t.topicId);

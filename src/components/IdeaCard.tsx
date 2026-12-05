@@ -11,7 +11,7 @@ const statusStyle: Record<Idea['status'], { label: string; cls: string }> = {
 };
 
 export default function IdeaCard({ idea, color }: { idea: Idea; color: ThemeColor }) {
-  const { topics, updateIdea, deleteIdea, addIdeaPhoto, deleteIdeaPhoto, updateIdeaInfo, addIdeaComment, deleteIdeaComment } = useStore();
+  const { topics, updateIdea, deleteIdea, addIdeaPhoto, deleteIdeaPhoto, updateIdeaInfo, addIdeaComment, deleteIdeaComment, addTask, tasks } = useStore();
   
   const [open, setOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
