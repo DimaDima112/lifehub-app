@@ -40,6 +40,7 @@ export default function Planner() {
   const [editAllDay, setEditAllDay] = useState(false);
   const [editRecurrence, setEditRecurrence] = useState<Task['recurrence']>('none');
   const [editLocation, setEditLocation] = useState('');
+  const [editRecurrence, setEditRecurrence] = useState<Task['recurrence']>('none');
   const [formSubtasks, setFormSubtasks] = useState<Subtask[]>([]);
   const [newSub, setNewSub] = useState('');
 
@@ -314,6 +315,13 @@ export default function Planner() {
                 </div>
 
                 <input className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editLocation} onChange={e => setEditLocation(e.target.value)} placeholder="📍 Место / Адрес" />
+                <select className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editRecurrence} onChange={e => setEditRecurrence(e.target.value as any)}>
+                  <option value="none">Без повтора</option>
+                  <option value="daily">Каждый день</option>
+                  <option value="weekly">Каждую неделю</option>
+                  <option value="monthly">Каждый месяц</option>
+                  <option value="yearly">Каждый год</option>
+                </select>
                 <select className="w-full neo-inset px-2 py-1 text-sm bg-white dark:bg-slate-800" value={editPriority} onChange={e => setEditPriority(e.target.value as any)}>
                   <option value="">Приоритет: не указан</option>
                   <option value="high">🔴 Высокий</option>

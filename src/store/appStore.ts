@@ -1,12 +1,12 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Topic, Task, Habit, Idea, FinanceEntry, ImportantDate, Workout, Attachment, Template, TemplateItem, WorkoutTemplate, Mood, Account, CategoryBudget, Asset, Category, AssetPayment, ShoppingItem } from './types';
+import type { Topic, Task, Habit, Idea, FinanceEntry, ImportantDate, Workout, Attachment, Template, TemplateItem, WorkoutTemplate, Mood, Account, CategoryBudget, Asset, Category, AssetPayment, ShoppingItem, RecurringFinance, Debt, DebtPayment } from './types';
 
 interface AppState {
   theme: 'light' | 'dark'; setTheme: (t: 'light' | 'dark') => void;
   dayColors: Record<string, string>; setDayColor: (date: string, color: string) => void;
   topics: Topic[]; tasks: Task[]; habits: Habit[]; ideas: Idea[];
-  finances: FinanceEntry[]; accounts: Account[]; budgets: CategoryBudget[]; assets: Asset[];
+  finances: FinanceEntry[]; accounts: Account[]; budgets: CategoryBudget[]; assets: Asset[]; recurrences: RecurringFinance[]; debts: Debt[];
   categories: Category[]; dates: ImportantDate[]; workouts: Workout[]; shoppingList: ShoppingItem[];
   templates: Template[]; workoutTemplates: WorkoutTemplate[]; moods: Record<string, Mood>;
 
@@ -24,6 +24,8 @@ interface AppState {
   addCategory: (c: Omit<Category, 'id'>) => void; deleteCategory: (id: string) => void;
   addBudget: (b: CategoryBudget) => void;
   addAsset: (a: Omit<Asset, 'id'>) => void; updateAsset: (id: string, patch: Partial<Asset>) => void; deleteAsset: (id: string) => void; addAssetPayment: (id: string, payment: Omit<AssetPayment, 'id'>) => void; deleteAssetPayment: (assetId: string, paymentId: string) => void;
+  addRecurrence: (r: Omit<RecurringFinance, 'id'>) => void; deleteRecurrence: (id: string) => void;
+  addDebt: (d: Omit<Debt, 'id'>) => void; updateDebt: (id: string, patch: Partial<Debt>) => void; deleteDebt: (id: string) => void; payDebtMonth: (debtId: string, month: string) => void;
   addDate: (d: Omit<ImportantDate, 'id'>) => void; updateDate: (id: string, patch: Partial<ImportantDate>) => void; deleteDate: (id: string) => void;
   addWorkout: (w: Omit<Workout, 'id'>) => void; toggleWorkout: (id: string) => void; deleteWorkout: (id: string) => void;
   addTemplate: (t: Omit<Template, 'id'>) => void; deleteTemplate: (id: string) => void; applyTemplate: (id: string, date?: string) => void;
@@ -34,6 +36,15 @@ interface AppState {
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
+const shiftDate = (dateStr: string, rec: 'daily' | 'weekly' | 'monthly' | 'yearly'): string => {
+  const d = new Date(dateStr);
+  if (rec === 'daily') d.setDate(d.getDate() + 1);
+  if (rec === 'weekly') d.setDate(d.getDate() + 7);
+  if (rec === 'monthly') d.setMonth(d.getMonth() + 1);
+  if (rec === 'yearly') d.setFullYear(d.getFullYear() + 1);
+  return d.toISOString().slice(0, 10);
+};
+
 export const useStore = create<AppState>()(
   persist(
     (set, get) => ({
@@ -42,7 +53,7 @@ export const useStore = create<AppState>()(
       dayColors: {},
       setDayColor: (date, color) => set((s) => ({ dayColors: { ...s.dayColors, [date]: color } })),
 
-      topics: [], tasks: [], habits: [], ideas: [], finances: [], accounts: [], budgets: [], assets: [], shoppingList: [],
+      topics: [], tasks: [], habits: [], ideas: [], finances: [], accounts: [], budgets: [], assets: [], recurrences: [], debts: [], shoppingList: [],
       categories: [
         { id: 'c1', name: 'Еда', icon: '🍔', type: 'expense' }, { id: 'c2', name: 'Транспорт', icon: '🚗', type: 'expense' },
         { id: 'c3', name: 'Жилье', icon: '🏠', type: 'expense' }, { id: 'c4', name: 'Здоровье', icon: '💊', type: 'expense' },
@@ -59,7 +70,24 @@ export const useStore = create<AppState>()(
       addQuickTask: (topicId, title, date) => set((s) => ({ tasks: [...s.tasks, { id: uid(), topicId, title, done: false, dueDate: date, subtasks: [], attachments: [] }] })),
       updateTask: (id, patch) => set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
       deleteTask: (id) => set((s) => ({ tasks: s.tasks.filter((t) => t.id !== id) })),
-      toggleTask: (id) => set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t)) })),
+      toggleTask: (id) => set((s) => {
+        const task = s.tasks.find(t => t.id === id);
+        if (!task) return {};
+        const willDone = !task.done;
+        if (willDone && task.recurrence && task.recurrence !== 'none' && task.dueDate) {
+          const nextDate = shiftDate(task.dueDate, task.recurrence as any);
+          const nextTask: Task = {
+            ...task,
+            id: uid(),
+            done: false,
+            dueDate: nextDate,
+            endDate: task.endDate ? shiftDate(task.endDate, task.recurrence as any) : undefined,
+            subtasks: task.subtasks.map(st => ({ ...st, done: false, completedDate: undefined })),
+          };
+          return { tasks: s.tasks.map(t => t.id === id ? { ...t, done: true } : t).concat(nextTask) };
+        }
+        return { tasks: s.tasks.map(t => t.id === id ? { ...t, done: willDone } : t) };
+      }),
       
       addSubtask: (taskId, title) => set((s) => ({ tasks: s.tasks.map((t) => t.id === taskId ? { ...t, subtasks: [...t.subtasks, { id: uid(), title, done: false }] } : t) })),
       toggleSubtask: (taskId, subId, date) => set((s) => ({
@@ -107,6 +135,37 @@ export const useStore = create<AppState>()(
       addAssetPayment: (id, payment) => set((s) => ({ assets: s.assets.map(a => a.id === id ? { ...a, payments: [...(a.payments || []), { ...payment, id: uid() }] } : a) })),
       deleteAssetPayment: (assetId, paymentId) => set((s) => ({ assets: s.assets.map(a => a.id === assetId ? { ...a, payments: (a.payments || []).filter(p => p.id !== paymentId) } : a) })),
 
+      addRecurrence: (r) => set((s) => ({ recurrences: [...s.recurrences, { ...r, id: uid() }] })),
+      deleteRecurrence: (id) => set((s) => ({ recurrences: s.recurrences.filter(r => r.id !== id) })),
+
+      addDebt: (d) => {
+        const schedule: DebtPayment[] = [];
+        let remaining = d.totalAmount;
+        const months = d.termMonths || (d.monthlyPayment > 0 ? Math.ceil(d.totalAmount / d.monthlyPayment) : 0);
+        const r = d.interestRate / 100 / 12;
+        const monthly = r > 0 ? (d.totalAmount * r) / (1 - Math.pow(1 + r, -months)) : d.totalAmount / months;
+        const now = new Date();
+        for (let i = 0; i < months; i++) {
+          const date = new Date(now.getFullYear(), now.getMonth() + i, 1);
+          const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+          const pay = Math.min(remaining, monthly);
+          schedule.push({ month: monthKey, amount: pay, paid: false });
+          remaining -= pay;
+        }
+        set((s) => ({ debts: [...s.debts, { ...d, id: uid(), monthlyPayment: Math.round(monthly), schedule }] }));
+      },
+      updateDebt: (id, patch) => set((s) => ({ debts: s.debts.map(d => d.id === id ? { ...d, ...patch } : d) })),
+      deleteDebt: (id) => set((s) => ({ debts: s.debts.filter(d => d.id !== id) })),
+      
+      payDebtMonth: (debtId, month) => set((s) => ({
+        debts: s.debts.map(d => {
+          if (d.id !== debtId) return d;
+          const schedule = (d.schedule || []).map(p => p.month === month ? { ...p, paid: true, paidDate: new Date().toISOString().slice(0, 10) } : p);
+          const paidAmount = schedule.filter(p => p.paid).reduce((sum, p) => sum + p.amount, 0);
+          return { ...d, schedule, remainingAmount: d.totalAmount - paidAmount };
+        })
+      })),
+
       addDate: (d) => set((s) => ({ dates: [...s.dates, { ...d, id: uid() }] })),
       updateDate: (id, patch) => set((s) => ({ dates: s.dates.map((d) => (d.id === id ? { ...d, ...patch } : d)) })),
       deleteDate: (id) => set((s) => ({ dates: s.dates.filter((d) => d.id !== id) })),
@@ -137,15 +196,7 @@ export const useStore = create<AppState>()(
       applyWorkoutTemplate: (id, date) => {
         const tpl = get().workoutTemplates.find((t) => t.id === id);
         if (!tpl) return;
-        // Исправлено: создаем ОДНУ запись тренировки, а не по одной на каждое упражнение
-        const newWorkout: Workout = {
-          id: uid(),
-          date: date,
-          slot: tpl.slot,
-          plan: tpl.name,
-          exercises: tpl.exercises,
-          done: false,
-        };
+        const newWorkout: Workout = { id: uid(), date: date, slot: tpl.slot, plan: tpl.name, exercises: tpl.exercises, done: false };
         set((s) => ({ workouts: [...s.workouts, newWorkout] }));
       },
       setMood: (date, mood) => set((s) => ({ moods: { ...s.moods, [date]: mood } })),
@@ -155,6 +206,6 @@ export const useStore = create<AppState>()(
       deleteShoppingItem: (id) => set((s) => ({ shoppingList: s.shoppingList.filter(i => i.id !== id) })),
       clearShoppingList: () => set({ shoppingList: [] }),
     }),
-    { name: 'lifehub-local-v14' }
+    { name: 'lifehub-local-v18' }
   )
 );
