@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../store/appStore';
+import { compressImage } from '../utils/imageUtils';
 import { colorMap } from '../utils/colors';
 import type { Idea, ThemeColor } from '../store/types';
 
@@ -32,7 +33,7 @@ export default function IdeaCard({ idea, color }: { idea: Idea; color: ThemeColo
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
-    addIdeaPhoto(idea.id, await fileToBase64(f));
+    addIdeaPhoto(idea.id, await compressImage(f));
     e.target.value = '';
   };
 

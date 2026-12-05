@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../store/appStore';
+import { compressImage } from '../utils/imageUtils';
+import { compressImage } from '../utils/imageUtils';
 import { colorMap } from '../utils/colors';
 import type { Task, ThemeColor } from '../store/types';
 

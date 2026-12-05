@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { HashRouter, Routes, Route } from 'react-router-dom';
 import Dashboard from './modules/dashboard';
 import Topics from './modules/topics';
@@ -19,8 +20,32 @@ import Toast from './components/Toast';
 import ScrollToTop from './components/ScrollToTop';
 import GlobalSearch from './components/GlobalSearch';
 import Hotkeys from './components/Hotkeys';
+import { useStore } from './store/appStore';
 
 export default function App() {
+  useEffect(() => {
+    const today = new Date();
+    const day = today.getDate();
+    const monthKey = today.toISOString().slice(0, 7);
+    const store = useStore.getState();
+    
+    store.recurrences.forEach(r => {
+      if (day >= r.dayOfMonth) {
+        const exists = store.finances.some(
+          f => f.date.startsWith(monthKey) && f.source === r.source && f.amount === r.amount
+        );
+        if (!exists) {
+          store.addFinance({
+            date: `${monthKey}-${String(r.dayOfMonth).padStart(2, '0')}`,
+            type: r.type,
+            amount: r.amount,
+            source: r.source,
+          });
+        }
+      }
+    });
+  }, []);
+
   return (
     <HashRouter>
       <ScrollToTop />
@@ -38,7 +63,6 @@ export default function App() {
           <Route path="/finance" element={<Finance />} />
           <Route path="/dates" element={<Dates />} />
           <Route path="/health" element={<Health />} />
-          <Route path="/templates" element={<Dashboard />} /> {/* Редирект старых ссылок */}
           <Route path="/settings" element={<Settings />} />
           <Route path="/more" element={<More />} />
           <Route path="/habits" element={<Habits />} />

@@ -32,3 +32,41 @@ export type AssetType = 'real_estate' | 'bank' | 'transport' | 'business' | 'oth
 export interface AssetPayment { id: string; month: string; type: 'income' | 'expense'; amount: number; description: string; }
 export interface Asset { id: string; name: string; type: AssetType; description?: string; value: number; currency: string; payments?: AssetPayment[]; }
 export interface ShoppingItem { id: string; name: string; done: boolean; }
+
+export interface RecurringFinance {
+  id: string;
+  type: 'income' | 'expense';
+  amount: number;
+  source: string;
+  categoryId?: string;
+  accountId?: string;
+  dayOfMonth: number;
+}
+
+export interface Debt {
+  id: string;
+  name: string;
+  totalAmount: number;
+  remainingAmount: number;
+  interestRate: number;
+  monthlyPayment: number;
+}
+
+export interface RecurringFinance {
+  id: string;
+  type: 'income' | 'expense';
+  amount: number;
+  source: string;
+  categoryId?: string;
+  accountId?: string;
+  dayOfMonth: number;
+}
+
+export interface Debt {
+  id: string;
+  name: string;
+  totalAmount: number;
+  remainingAmount: number;
+  interestRate: number;
+  monthlyPayment: number;
+}
