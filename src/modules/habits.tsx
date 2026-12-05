@@ -44,7 +44,7 @@ export default function Habits() {
             value={color}
             onChange={(e) => setColor(e.target.value as ThemeColor)}
           >
-            {Object.keys(colorMap).map((c) => <option key={c} value={c}>{c}</option>)}
+            {Object.entries(colorMap).map(([key, c]) => <option key={key} value={key}>{c.label}</option>)}
           </select>
           <button className="neo-accent px-5 rounded-lg text-lg" onClick={submit}>+</button>
         </div>

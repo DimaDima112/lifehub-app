@@ -1,4 +1,4 @@
-export type ThemeColor = 'blue' | 'green' | 'red' | 'yellow' | 'purple' | 'orange';
+export type ThemeColor = 'blue' | 'green' | 'red' | 'yellow' | 'purple' | 'orange' | 'pink' | 'teal' | 'indigo' | 'brown';
 export interface Subtask { id: string; title: string; done: boolean; completedDate?: string; }
 export interface Attachment { id: string; type: 'photo' | 'note'; url?: string; text?: string; }
 export interface Topic { id: string; name: string; color: ThemeColor; icon?: string; }
