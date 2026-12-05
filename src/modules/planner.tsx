@@ -38,7 +38,6 @@ export default function Planner() {
   const [editStartTime, setEditStartTime] = useState('');
   const [editEndTime, setEditEndTime] = useState('');
   const [editAllDay, setEditAllDay] = useState(false);
-  const [editRecurrence, setEditRecurrence] = useState<Task['recurrence']>('none');
   const [editLocation, setEditLocation] = useState('');
   const [editRecurrence, setEditRecurrence] = useState<Task['recurrence']>('none');
   const [formSubtasks, setFormSubtasks] = useState<Subtask[]>([]);
