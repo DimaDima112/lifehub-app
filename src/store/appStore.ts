@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Topic, Task, Habit, Idea, FinanceEntry, ImportantDate, Workout, Attachment, Template, TemplateItem, WorkoutTemplate, Mood, Account, CategoryBudget, Asset, Category, AssetPayment, ShoppingItem, RecurringFinance, Debt, DebtPayment, Goal } from './types';
+import type { Topic, Task, Habit, Idea, FinanceEntry, ImportantDate, Workout, Attachment, Template, TemplateItem, WorkoutTemplate, Mood, Account, CategoryBudget, Asset, Category, AssetPayment, ShoppingItem, RecurringFinance, Debt, DebtPayment, Goal, Settings } from './types';
 
 interface AppState {
   theme: 'light' | 'dark'; setTheme: (t: 'light' | 'dark') => void;
@@ -9,6 +9,8 @@ interface AppState {
   finances: FinanceEntry[]; accounts: Account[]; budgets: CategoryBudget[]; assets: Asset[]; recurrences: RecurringFinance[]; debts: Debt[]; goals: Goal[];
   categories: Category[]; dates: ImportantDate[]; workouts: Workout[]; shoppingList: ShoppingItem[];
   templates: Template[]; workoutTemplates: WorkoutTemplate[]; moods: Record<string, Mood>;
+  settings: Settings;
+  setMonthlyBudget: (amount: number) => void;
 
   addTopic: (t: Omit<Topic, 'id'>) => void; updateTopic: (id: string, patch: Partial<Topic>) => void; deleteTopic: (id: string) => void;
   addTask: (t: Omit<Task, 'id'>) => void;
@@ -60,7 +62,7 @@ export const useStore = create<AppState>()(
         { id: 'c3', name: 'Жилье', icon: '🏠', type: 'expense' }, { id: 'c4', name: 'Здоровье', icon: '💊', type: 'expense' },
         { id: 'c5', name: 'Зарплата', icon: '💵', type: 'income' },
       ],
-      dates: [], workouts: [], templates: [], workoutTemplates: [], moods: {},
+      dates: [], workouts: [], templates: [], workoutTemplates: [], moods: {}, settings: {},
 
       addTopic: (t) => set((s) => ({ topics: [...s.topics, { ...t, id: uid() }] })),
       updateTopic: (id, patch) => set((s) => ({ topics: s.topics.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
@@ -206,6 +208,7 @@ export const useStore = create<AppState>()(
         set((s) => ({ workouts: [...s.workouts, newWorkout] }));
       },
       setMood: (date, mood) => set((s) => ({ moods: { ...s.moods, [date]: mood } })),
+      setMonthlyBudget: (amount) => set((s) => ({ settings: { ...s.settings, monthlyBudget: amount } })),
       
       addShoppingItem: (name) => set((s) => ({ shoppingList: [...s.shoppingList, { id: uid(), name, done: false }] })),
       toggleShoppingItem: (id) => set((s) => ({ shoppingList: s.shoppingList.map(i => i.id === id ? { ...i, done: !i.done } : i) })),

@@ -18,11 +18,7 @@ export interface Idea {
   id: string; topicId: string; title: string; description: string;
   status: 'success' | 'fail' | 'pending';
   photos: string[]; date: string;
-  comments?: IdeaComment[];
-  taskId?: string;
-  reminderDate?: string;
-  archived?: boolean;
-  history?: IdeaHistory[];
+  comments?: IdeaComment[]; taskId?: string; reminderDate?: string; archived?: boolean; history?: IdeaHistory[];
 }
 export interface ImportantDate {
   id: string; title: string; date: string;
@@ -53,27 +49,16 @@ export interface RecurringFinance {
   id: string; type: 'income' | 'expense'; amount: number; source: string; categoryId?: string; accountId?: string; dayOfMonth: number;
 }
 
-export interface DebtPayment {
-  month: string;
-  amount: number;
-  paid: boolean;
-  paidDate?: string;
-}
-
+export interface DebtPayment { month: string; amount: number; paid: boolean; paidDate?: string; }
 export interface Debt {
-  id: string;
-  name: string;
-  totalAmount: number;
-  remainingAmount: number;
-  interestRate: number;
-  monthlyPayment: number;
-  termMonths?: number;
-  schedule?: DebtPayment[];
+  id: string; name: string; totalAmount: number; remainingAmount: number;
+  interestRate: number; monthlyPayment: number; termMonths?: number; schedule?: DebtPayment[];
 }
 
 export interface Goal {
-  id: string;
-  name: string;
-  target: number;
-  current: number;
+  id: string; name: string; target: number; current: number;
+}
+
+export interface Settings {
+  monthlyBudget?: number;
 }
