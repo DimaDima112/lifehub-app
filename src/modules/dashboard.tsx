@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../store/appStore';
 import { colorMap } from '../utils/colors';
-import { formatDate } from '../utils/formatDate';
 import type { Task, Topic, ThemeColor, Workout } from '../store/types';
 
 const pad = (n: number) => String(n).padStart(2, '0');
