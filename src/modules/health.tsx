@@ -30,7 +30,6 @@ export default function Health() {
   const [exWeight, setExWeight] = useState('');
   const [editId, setEditId] = useState<string | null>(null);
 
-  // Таймер
   const [restTime, setRestTime] = useState(60);
   const [restActive, setRestActive] = useState(false);
 
@@ -69,15 +68,13 @@ export default function Health() {
 
   const dayList = workouts.filter((w) => w.date === date);
 
-  // Личные рекорды (по названиям упражнений)
-  const personalRecords = workouts
-    .flatMap(w => w.exercises || [])
-    .reduce((acc, ex) => {
-      if (!acc[ex.name] || (ex.weight && ex.weight > acc[ex.name].weight)) {
-        acc[ex.name] = ex;
-      }
-      return acc;
-    }, {} as Record<string, WorkoutExercise>);
+  const personalRecords = workouts.flatMap(w => w.exercises || []).reduce((acc, ex) => {
+    const current = acc[ex.name];
+    if (!current || (ex.weight !== undefined && ex.weight > (current.weight ?? 0))) {
+      acc[ex.name] = ex;
+    }
+    return acc;
+  }, {} as Record<string, WorkoutExercise>);
 
   return (
     <div className="p-4 pb-24">
@@ -130,7 +127,6 @@ export default function Health() {
             {dayList.length === 0 && <p className="text-muted text-sm text-center py-4">На этот день тренировок нет</p>}
           </div>
 
-          {/* Таймер отдыха */}
           <div className="neo-raised p-3 mt-4">
             <p className="text-sm font-bold text-main mb-2">Таймер отдыха</p>
             <div className="flex items-center gap-2">
@@ -143,7 +139,6 @@ export default function Health() {
             </div>
           </div>
 
-          {/* Личные рекорды */}
           {Object.keys(personalRecords).length > 0 && (
             <div className="neo-raised p-3 mt-4">
               <p className="text-sm font-bold text-main mb-2">🏆 Личные рекорды</p>
