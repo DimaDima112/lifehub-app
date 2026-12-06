@@ -12,11 +12,26 @@ export interface Task {
 }
 
 export interface Habit { id: string; name: string; category: 'mind' | 'strength' | 'endurance' | 'other'; color: ThemeColor; dailyTarget: number; logs: Record<string, number>; }
-export interface IdeaComment { id: string; text: string; date: string; }
-export interface Idea { id: string; topicId: string; title: string; description: string; status: 'success' | 'fail' | 'pending'; photos: string[]; date: string; comments?: IdeaComment[]; taskId?: string; }
-export interface ImportantDate { id: string; title: string; date: string; phone?: string; note?: string; reminderDays: number; recurring?: 'none' | 'monthly' | 'yearly'; type?: 'birthday' | 'wedding' | 'payment' | 'other'; }
+export interface IdeaComment { id: string; text: string; date: string; photos?: string[]; }
+export interface IdeaHistory { date: string; text: string; }
+export interface Idea {
+  id: string; topicId: string; title: string; description: string;
+  status: 'success' | 'fail' | 'pending';
+  photos: string[]; date: string;
+  comments?: IdeaComment[];
+  taskId?: string;
+  reminderDate?: string;
+  archived?: boolean;
+  history?: IdeaHistory[];
+}
+export interface ImportantDate {
+  id: string; title: string; date: string;
+  phone?: string; note?: string; reminderDays: number;
+  recurring?: 'none' | 'weekly' | 'monthly' | 'yearly';
+  type?: 'birthday' | 'wedding' | 'payment' | 'other';
+}
 
-export interface WorkoutExercise { name: string; sets: number; reps: number; }
+export interface WorkoutExercise { name: string; sets: number; reps: number; weight?: number; }
 export interface Workout { id: string; date: string; slot: 'morning' | 'day' | 'evening'; plan: string; exercises?: WorkoutExercise[]; done: boolean; }
 export interface WorkoutTemplate { id: string; name: string; slot: 'morning' | 'day' | 'evening'; exercises: WorkoutExercise[]; }
 
@@ -54,4 +69,11 @@ export interface Debt {
   monthlyPayment: number;
   termMonths?: number;
   schedule?: DebtPayment[];
+}
+
+export interface Goal {
+  id: string;
+  name: string;
+  target: number;
+  current: number;
 }

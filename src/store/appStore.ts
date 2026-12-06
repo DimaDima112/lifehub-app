@@ -1,12 +1,12 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Topic, Task, Habit, Idea, FinanceEntry, ImportantDate, Workout, Attachment, Template, TemplateItem, WorkoutTemplate, Mood, Account, CategoryBudget, Asset, Category, AssetPayment, ShoppingItem, RecurringFinance, Debt, DebtPayment } from './types';
+import type { Topic, Task, Habit, Idea, FinanceEntry, ImportantDate, Workout, Attachment, Template, TemplateItem, WorkoutTemplate, Mood, Account, CategoryBudget, Asset, Category, AssetPayment, ShoppingItem, RecurringFinance, Debt, DebtPayment, Goal } from './types';
 
 interface AppState {
   theme: 'light' | 'dark'; setTheme: (t: 'light' | 'dark') => void;
   dayColors: Record<string, string>; setDayColor: (date: string, color: string) => void;
   topics: Topic[]; tasks: Task[]; habits: Habit[]; ideas: Idea[];
-  finances: FinanceEntry[]; accounts: Account[]; budgets: CategoryBudget[]; assets: Asset[]; recurrences: RecurringFinance[]; debts: Debt[];
+  finances: FinanceEntry[]; accounts: Account[]; budgets: CategoryBudget[]; assets: Asset[]; recurrences: RecurringFinance[]; debts: Debt[]; goals: Goal[];
   categories: Category[]; dates: ImportantDate[]; workouts: Workout[]; shoppingList: ShoppingItem[];
   templates: Template[]; workoutTemplates: WorkoutTemplate[]; moods: Record<string, Mood>;
 
@@ -18,7 +18,7 @@ interface AppState {
   addSubtask: (taskId: string, title: string) => void; toggleSubtask: (taskId: string, subId: string, date?: string) => void; deleteSubtask: (taskId: string, subId: string) => void;
   addAttachment: (taskId: string, att: Omit<Attachment, 'id'>) => void; deleteAttachment: (taskId: string, attId: string) => void;
   addHabit: (h: Omit<Habit, 'id'>) => void; deleteHabit: (id: string) => void; logHabit: (id: string, date: string, delta: number) => void;
-  addIdea: (i: Omit<Idea, 'id'>) => void; updateIdea: (id: string, patch: Partial<Idea>) => void; updateIdeaInfo: (id: string, title: string, desc: string, topicId: string) => void; deleteIdea: (id: string) => void; addIdeaPhoto: (id: string, url: string) => void; deleteIdeaPhoto: (id: string, index: number) => void; addIdeaComment: (ideaId: string, text: string) => void; deleteIdeaComment: (ideaId: string, commentId: string) => void;
+  addIdea: (i: Omit<Idea, 'id'>) => void; updateIdea: (id: string, patch: Partial<Idea>) => void; updateIdeaInfo: (id: string, title: string, desc: string, topicId: string) => void; deleteIdea: (id: string) => void; addIdeaPhoto: (id: string, url: string) => void; deleteIdeaPhoto: (id: string, index: number) => void; addIdeaComment: (ideaId: string, text: string, photos?: string[]) => void; deleteIdeaComment: (ideaId: string, commentId: string) => void; archiveIdea: (id: string, archived: boolean) => void; addIdeaHistory: (id: string, text: string) => void;
   addFinance: (f: Omit<FinanceEntry, 'id'>) => void; deleteFinance: (id: string) => void;
   addAccount: (a: Omit<Account, 'id'>) => void; updateAccount: (id: string, patch: Partial<Account>) => void; deleteAccount: (id: string) => void;
   addCategory: (c: Omit<Category, 'id'>) => void; deleteCategory: (id: string) => void;
@@ -26,6 +26,7 @@ interface AppState {
   addAsset: (a: Omit<Asset, 'id'>) => void; updateAsset: (id: string, patch: Partial<Asset>) => void; deleteAsset: (id: string) => void; addAssetPayment: (id: string, payment: Omit<AssetPayment, 'id'>) => void; deleteAssetPayment: (assetId: string, paymentId: string) => void;
   addRecurrence: (r: Omit<RecurringFinance, 'id'>) => void; deleteRecurrence: (id: string) => void;
   addDebt: (d: Omit<Debt, 'id'>) => void; updateDebt: (id: string, patch: Partial<Debt>) => void; deleteDebt: (id: string) => void; payDebtMonth: (debtId: string, month: string) => void;
+  addGoal: (g: Omit<Goal, 'id'>) => void; updateGoal: (id: string, patch: Partial<Goal>) => void; deleteGoal: (id: string) => void;
   addDate: (d: Omit<ImportantDate, 'id'>) => void; updateDate: (id: string, patch: Partial<ImportantDate>) => void; deleteDate: (id: string) => void;
   addWorkout: (w: Omit<Workout, 'id'>) => void; toggleWorkout: (id: string) => void; deleteWorkout: (id: string) => void;
   addTemplate: (t: Omit<Template, 'id'>) => void; deleteTemplate: (id: string) => void; applyTemplate: (id: string, date?: string) => void;
@@ -53,7 +54,7 @@ export const useStore = create<AppState>()(
       dayColors: {},
       setDayColor: (date, color) => set((s) => ({ dayColors: { ...s.dayColors, [date]: color } })),
 
-      topics: [], tasks: [], habits: [], ideas: [], finances: [], accounts: [], budgets: [], assets: [], recurrences: [], debts: [], shoppingList: [],
+      topics: [], tasks: [], habits: [], ideas: [], finances: [], accounts: [], budgets: [], assets: [], recurrences: [], debts: [], goals: [], shoppingList: [],
       categories: [
         { id: 'c1', name: 'Еда', icon: '🍔', type: 'expense' }, { id: 'c2', name: 'Транспорт', icon: '🚗', type: 'expense' },
         { id: 'c3', name: 'Жилье', icon: '🏠', type: 'expense' }, { id: 'c4', name: 'Здоровье', icon: '💊', type: 'expense' },
@@ -77,10 +78,7 @@ export const useStore = create<AppState>()(
         if (willDone && task.recurrence && task.recurrence !== 'none' && task.dueDate) {
           const nextDate = shiftDate(task.dueDate, task.recurrence as any);
           const nextTask: Task = {
-            ...task,
-            id: uid(),
-            done: false,
-            dueDate: nextDate,
+            ...task, id: uid(), done: false, dueDate: nextDate,
             endDate: task.endDate ? shiftDate(task.endDate, task.recurrence as any) : undefined,
             subtasks: task.subtasks.map(st => ({ ...st, done: false, completedDate: undefined })),
           };
@@ -111,14 +109,19 @@ export const useStore = create<AppState>()(
       deleteHabit: (id) => set((s) => ({ habits: s.habits.filter((h) => h.id !== id) })),
       logHabit: (id, date, delta) => set((s) => ({ habits: s.habits.map((h) => h.id === id ? { ...h, logs: { ...h.logs, [date]: Math.max(0, (h.logs[date] ?? 0) + delta) } } : h) })),
 
-      addIdea: (i) => set((s) => ({ ideas: [...s.ideas, { ...i, id: uid(), comments: i.comments || [] }] })),
+      addIdea: (i) => set((s) => ({ ideas: [...s.ideas, { ...i, id: uid(), comments: i.comments || [], history: [{ date: new Date().toISOString().slice(0, 10), text: 'Идея создана' }] }] })),
       updateIdea: (id, patch) => set((s) => ({ ideas: s.ideas.map((i) => (i.id === id ? { ...i, ...patch } : i)) })),
-      updateIdeaInfo: (id, title, desc, topicId) => set((s) => ({ ideas: s.ideas.map((i) => (i.id === id ? { ...i, title, description: desc, topicId } : i)) })),
+      updateIdeaInfo: (id, title, desc, topicId) => set((s) => ({ ideas: s.ideas.map((i) => {
+        if (i.id !== id) return i;
+        return { ...i, title, description: desc, topicId, history: [...(i.history || []), { date: new Date().toISOString().slice(0, 10), text: 'Идея отредактирована' }] };
+      }) })),
       deleteIdea: (id) => set((s) => ({ ideas: s.ideas.filter((i) => i.id !== id) })),
       addIdeaPhoto: (id, url) => set((s) => ({ ideas: s.ideas.map((i) => (i.id === id ? { ...i, photos: [...i.photos, url] } : i)) })),
       deleteIdeaPhoto: (id, index) => set((s) => ({ ideas: s.ideas.map((i) => (i.id === id ? { ...i, photos: i.photos.filter((_, idx) => idx !== index) } : i)) })),
-      addIdeaComment: (ideaId, text) => set((s) => ({ ideas: s.ideas.map((i) => i.id === ideaId ? { ...i, comments: [...(i.comments || []), { id: uid(), text, date: new Date().toISOString().slice(0, 10) }] } : i) })),
+      addIdeaComment: (ideaId, text, photos) => set((s) => ({ ideas: s.ideas.map((i) => i.id === ideaId ? { ...i, comments: [...(i.comments || []), { id: uid(), text, date: new Date().toISOString().slice(0, 10), photos: photos || [] }] } : i) })),
       deleteIdeaComment: (ideaId, commentId) => set((s) => ({ ideas: s.ideas.map((i) => i.id === ideaId ? { ...i, comments: (i.comments || []).filter((c) => c.id !== commentId) } : i) })),
+      archiveIdea: (id, archived) => set((s) => ({ ideas: s.ideas.map((i) => (i.id === id ? { ...i, archived } : i)) })),
+      addIdeaHistory: (id, text) => set((s) => ({ ideas: s.ideas.map((i) => (i.id === id ? { ...i, history: [...(i.history || []), { date: new Date().toISOString().slice(0, 10), text }] } : i)) })),
 
       addFinance: (f) => set((s) => ({ finances: [...s.finances, { ...f, id: uid() }] })),
       deleteFinance: (id) => set((s) => ({ finances: s.finances.filter((f) => f.id !== id) })),
@@ -156,7 +159,6 @@ export const useStore = create<AppState>()(
       },
       updateDebt: (id, patch) => set((s) => ({ debts: s.debts.map(d => d.id === id ? { ...d, ...patch } : d) })),
       deleteDebt: (id) => set((s) => ({ debts: s.debts.filter(d => d.id !== id) })),
-      
       payDebtMonth: (debtId, month) => set((s) => ({
         debts: s.debts.map(d => {
           if (d.id !== debtId) return d;
@@ -165,6 +167,10 @@ export const useStore = create<AppState>()(
           return { ...d, schedule, remainingAmount: d.totalAmount - paidAmount };
         })
       })),
+
+      addGoal: (g) => set((s) => ({ goals: [...s.goals, { ...g, id: uid() }] })),
+      updateGoal: (id, patch) => set((s) => ({ goals: s.goals.map(g => g.id === id ? { ...g, ...patch } : g) })),
+      deleteGoal: (id) => set((s) => ({ goals: s.goals.filter(g => g.id !== id) })),
 
       addDate: (d) => set((s) => ({ dates: [...s.dates, { ...d, id: uid() }] })),
       updateDate: (id, patch) => set((s) => ({ dates: s.dates.map((d) => (d.id === id ? { ...d, ...patch } : d)) })),
@@ -206,6 +212,6 @@ export const useStore = create<AppState>()(
       deleteShoppingItem: (id) => set((s) => ({ shoppingList: s.shoppingList.filter(i => i.id !== id) })),
       clearShoppingList: () => set({ shoppingList: [] }),
     }),
-    { name: 'lifehub-local-v19' }
+    { name: 'lifehub-local-v20' }
   )
 );
