@@ -27,7 +27,6 @@ export default function Planner() {
   } = useStore();
   
   const [expandedTask, setExpandedTask] = useState<string | null>(null);
-  const [selectedTasks, setSelectedTasks] = useState<string[]>([]);
   const [taskFilter, setTaskFilter] = useState<'active' | 'done'>('active');
 
   const [showAdd, setShowAdd] = useState(false);
@@ -76,17 +75,6 @@ export default function Planner() {
     const d = new Date(date);
     d.setDate(d.getDate() + delta);
     navigate(`/planner/${d.toISOString().slice(0, 10)}`);
-  };
-
-  const toggleSelectTask = (id: string) => {
-    setSelectedTasks(prev => prev.includes(id) ? prev.filter(t => t !== id) : [...prev, id]);
-  };
-
-  const deleteSelected = () => {
-    if (confirm(`Удалить ${selectedTasks.length} задач?`)) {
-      selectedTasks.forEach(id => deleteTask(id));
-      setSelectedTasks([]);
-    }
   };
 
   const openAddModal = () => {
@@ -150,7 +138,7 @@ export default function Planner() {
 
   const handleDuplicate = () => {
     if (!editTitle.trim() || !editTopicId) return;
-    const taskData = {
+    addTaskWithEndDate({
       title: editTitle.trim(), topicId: editTopicId, 
       dueDate: editDueDate || undefined,
       endDate: editEndDate || undefined,
@@ -160,8 +148,7 @@ export default function Planner() {
       subtasks: formSubtasks,
       attachments: [],
       done: false,
-    };
-    addTaskWithEndDate(taskData);
+    });
     setShowAdd(false);
   };
 
@@ -242,22 +229,7 @@ export default function Planner() {
         <button onClick={() => setTaskFilter('done')} className={`flex-1 py-1 text-xs font-bold rounded ${taskFilter === 'done' ? 'bg-white dark:bg-slate-700 shadow-sm' : 'text-muted'}`}>Выполненные</button>
       </div>
 
-      <div className="flex justify-between items-center mb-2">
-        <h2 className="font-bold text-sm text-main uppercase tracking-wide">Задачи ({visibleTasks.length})</h2>
-        {visibleTasks.length > 0 && (
-          <button onClick={() => setSelectedTasks(selectedTasks.length === visibleTasks.length ? [] : visibleTasks.map(t => t.id))} className="text-[10px] neo-btn px-2 py-1 text-muted">
-            {selectedTasks.length > 0 ? 'Отменить' : 'Выбрать все'}
-          </button>
-        )}
-      </div>
-
-      {selectedTasks.length > 0 && (
-        <div className="mb-3">
-          <button className="w-full bg-red-500 text-white py-2 rounded-lg text-sm font-bold" onClick={deleteSelected}>
-            Удалить выбранные ({selectedTasks.length})
-          </button>
-        </div>
-      )}
+      <h2 className="font-bold text-sm mb-2 text-main uppercase tracking-wide">Задачи ({visibleTasks.length})</h2>
 
       <div className="space-y-4 mb-6">
         {topics.map(topic => {
@@ -274,16 +246,16 @@ export default function Planner() {
                   const totalSubs = t.subtasks?.length || 0;
                   const doneSubs = t.subtasks?.filter(s => s.done).length || 0;
                   const isExpanded = expandedTask === t.id;
-                  const isSelected = selectedTasks.includes(t.id);
                   let pColor = ''; let pText = '';
                   if (t.priority === 'high') { pColor = 'bg-red-500'; pText = '!!'; }
                   if (t.priority === 'medium') { pColor = 'bg-yellow-500'; pText = '!'; }
                   return (
-                    <div key={t.id} className={`flex flex-col neo-raised overflow-hidden relative ${isSelected ? 'ring-2 ring-blue-500' : ''}`}>
+                    <div key={t.id} className="flex flex-col neo-raised overflow-hidden relative">
                       {t.priority && <div className={`absolute left-0 top-0 bottom-0 w-1 ${pColor}`} />}
-                      <div className="flex items-center gap-2 p-3 cursor-pointer" onClick={() => setExpandedTask(isExpanded ? null : t.id)}>
-                        <input type="checkbox" checked={isSelected} onChange={() => toggleSelectTask(t.id)} className="w-4 h-4 rounded accent-blue-600" onClick={e => e.stopPropagation()} />
-                        <div onClick={(e) => { e.stopPropagation(); toggleTask(t.id); }}><input type="checkbox" className="w-5 h-5 rounded accent-blue-600 cursor-pointer" /></div>
+                      <div className="flex items-center gap-3 p-3 cursor-pointer" onClick={() => setExpandedTask(isExpanded ? null : t.id)}>
+                        <div onClick={(e) => { e.stopPropagation(); toggleTask(t.id); }} className="flex items-center justify-center">
+                          <input type="checkbox" className="w-5 h-5 rounded accent-blue-600 cursor-pointer" />
+                        </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-1">
                             {t.priority && <span className={`text-[10px] font-bold text-white px-1 rounded-sm ${pColor}`}>{pText}</span>}
