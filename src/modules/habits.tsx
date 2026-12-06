@@ -20,6 +20,15 @@ function getStreak(h: Habit): number {
   return streak;
 }
 
+function formatMinutes(mins: number): string {
+  if (mins >= 60) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return m > 0 ? `${h} ч ${m} мин` : `${h} ч`;
+  }
+  return `${mins} мин`;
+}
+
 export default function Habits() {
   const { habits, addHabit, deleteHabit } = useStore();
   const [name, setName] = useState('');
@@ -61,10 +70,8 @@ export default function Habits() {
               <span className="w-3 h-3 rounded-full shrink-0 shadow-sm" style={{ backgroundColor: c.hex }} />
               <div className="flex-1 min-w-0">
                 <span className="font-bold text-sm block truncate" style={{ color: c.hex }}>{h.name}</span>
-                <span className="text-[10px] text-muted block truncate">
-                  {h.category === 'mind' ? 'Ум' : h.category === 'strength' ? 'Сила' : h.category === 'endurance' ? 'Выносливость' : 'Другое'}
-                  {streak > 0 && ` • 🔥 ${streak} дн.`}
-                  {count > 0 && ` • ${count * 30} мин`}
+                <span className="text-[10px] text-orange-500 font-bold block truncate">
+                  🔥 {streak} дн. подряд | {formatMinutes(count * 30)}
                 </span>
               </div>
               <button className="text-muted hover:text-red-500 w-8 h-8 flex items-center justify-center neo-btn rounded-md shrink-0" onClick={() => deleteHabit(h.id)}>✕</button>
