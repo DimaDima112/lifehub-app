@@ -21,7 +21,7 @@ export default function Finance() {
     finances, addFinance, deleteFinance, 
     accounts, addAccount, updateAccount, deleteAccount,
     categories, addCategory, deleteCategory, budgets, addBudget, 
-    assets, addAsset, updateAsset, deleteAsset, addAssetPayment, deleteAssetPayment,
+    assets, addAsset, updateAsset, deleteAsset, addAssetPayment,
     recurrences, addRecurrence, deleteRecurrence,
     debts, addDebt, updateDebt, payDebtMonth, payDebtEarly,
     goals, addGoal, updateGoal, deleteGoal,
