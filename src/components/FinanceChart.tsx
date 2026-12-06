@@ -2,7 +2,6 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } fro
 import type { FinanceEntry } from '../store/types';
 
 const pad = (n: number) => String(n).padStart(2, '0');
-const COLORS = ['#3b82f6', '#22c55e', '#f97316', '#a855f7', '#ef4444', '#eab308', '#14b8a6', '#64748b'];
 
 interface Props { entries: FinanceEntry[]; year: number; }
 
