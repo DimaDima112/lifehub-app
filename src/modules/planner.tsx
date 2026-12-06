@@ -67,10 +67,7 @@ export default function Planner() {
     let d = new Date(date);
     while (true) {
       const dStr = d.toISOString().slice(0, 10);
-      if ((h.logs[dStr] ?? 0) > 0) {
-        streak++;
-        d.setDate(d.getDate() - 1);
-      } else break;
+      if ((h.logs[dStr] ?? 0) > 0) { streak++; d.setDate(d.getDate() - 1); } else break;
     }
     return streak;
   };
@@ -151,6 +148,31 @@ export default function Planner() {
     setEditingId(null);
   };
 
+  const handleDuplicate = () => {
+    if (!editTitle.trim() || !editTopicId) return;
+    const taskData = {
+      title: editTitle.trim(), topicId: editTopicId, 
+      dueDate: editDueDate || undefined,
+      endDate: editEndDate || undefined,
+      notes: editNotes.trim() || undefined, priority: editPriority || undefined,
+      startTime: editStartTime || undefined, endTime: editEndTime || undefined,
+      allDay: editAllDay, recurrence: editRecurrence, location: editLocation.trim() || undefined,
+      subtasks: formSubtasks,
+      attachments: [],
+      done: false,
+    };
+    addTaskWithEndDate(taskData);
+    setShowAdd(false);
+  };
+
+  const handlePostpone = () => {
+    if (!editingId || !editDueDate) return;
+    const d = new Date(editDueDate);
+    d.setDate(d.getDate() + 1);
+    updateTask(editingId, { dueDate: d.toISOString().slice(0, 10) });
+    setShowAdd(false);
+  };
+
   return (
     <div className="p-3 pb-24">
       <div className="flex items-center justify-between mb-4">
@@ -194,14 +216,11 @@ export default function Planner() {
           const timeStr = minutes >= 60
             ? `${Math.floor(minutes / 60)} ч${minutes % 60 > 0 ? ` ${minutes % 60} мин` : ''}`
             : `${minutes} мин`;
-
           return (
             <div key={h.id} className="flex items-center gap-2 p-2 neo-raised">
               <div className="flex-1 min-w-0">
                 <span className="font-medium text-sm block truncate" style={{ color: c.hex }}>{h.name}</span>
-                <span className="text-[10px] text-orange-500 font-bold block">
-                  🔥 {streak} дн. подряд | {timeStr}
-                </span>
+                <span className="text-[10px] text-orange-500 font-bold block">🔥 {streak} дн. подряд | {timeStr}</span>
                 <div className="flex gap-1 mt-1.5">
                   {Array.from({ length: maxSquares }).map((_, i) => (
                     <div key={i} className="w-2.5 h-2.5 rounded-sm transition-colors duration-200" style={{ backgroundColor: i < count ? c.hex : 'var(--bg-inset)', border: `1px solid ${i < count ? c.hex : 'var(--border-color)'}` }} />
@@ -408,10 +427,11 @@ export default function Planner() {
             <div className="mt-4 flex gap-2 shrink-0 flex-wrap">
               <button className="flex-1 neo-accent py-2 rounded-lg text-sm font-bold" onClick={handleSaveTask}>Сохранить</button>
               {editingId && (
-                <button className="px-4 neo-btn text-red-500 rounded-lg text-sm" onClick={() => { deleteTask(editingId); setShowAdd(false); }}>Удалить</button>
-<button className="px-3 neo-btn text-blue-500 rounded-lg text-sm" onClick={() => { addTaskWithEndDate({ title: editTitle.trim(), topicId: editTopicId, dueDate: editDueDate || undefined, endDate: editEndDate || undefined, notes: editNotes.trim() || undefined, priority: editPriority || undefined, startTime: editStartTime || undefined, endTime: editEndTime || undefined, allDay: editAllDay, recurrence: editRecurrence, location: editLocation.trim() || undefined, subtasks: formSubtasks, attachments: [], done: false }); setShowAdd(false); }}>📋 Копия</button>
-<button className="px-3 neo-btn text-orange-500 rounded-lg text-sm" onClick={() => { if(editDueDate) { const d = new Date(editDueDate); d.setDate(d.getDate() + 1); updateTask(editingId, { dueDate: d.toISOString().slice(0, 10) }); setShowAdd(false); } }}>⏩ +1</button>
-                <button className="px-4 neo-btn text-blue-500 rounded-lg text-sm" onClick={() => { addTaskWithEndDate({ ...taskData, done: false }); setShowAdd(false); }}>📋 Копия</button>
+                <>
+                  <button className="px-3 neo-btn text-red-500 rounded-lg text-sm" onClick={() => { deleteTask(editingId); setShowAdd(false); }}>Удалить</button>
+                  <button className="px-3 neo-btn text-blue-500 rounded-lg text-sm" onClick={handleDuplicate}>📋 Копия</button>
+                  <button className="px-3 neo-btn text-orange-500 rounded-lg text-sm" onClick={handlePostpone}>⏩ +1</button>
+                </>
               )}
             </div>
           </div>
