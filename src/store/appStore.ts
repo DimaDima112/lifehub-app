@@ -8,10 +8,9 @@ interface AppState {
   topics: Topic[]; tasks: Task[]; habits: Habit[]; ideas: Idea[];
   finances: FinanceEntry[]; accounts: Account[]; budgets: CategoryBudget[]; assets: Asset[]; recurrences: RecurringFinance[]; debts: Debt[]; goals: Goal[];
   categories: Category[]; dates: ImportantDate[]; workouts: Workout[]; shoppingList: ShoppingItem[];
-  templates: Template[]; workoutTemplates: WorkoutTemplate[]; moods: Record<string, Mood>;
-  settings: Settings;
-  setMonthlyBudget: (amount: number) => void;
+  templates: Template[]; workoutTemplates: WorkoutTemplate[]; moods: Record<string, Mood>; settings: Settings;
 
+  setMonthlyBudget: (amount: number) => void;
   addTopic: (t: Omit<Topic, 'id'>) => void; updateTopic: (id: string, patch: Partial<Topic>) => void; deleteTopic: (id: string) => void;
   addTask: (t: Omit<Task, 'id'>) => void;
   addTaskWithEndDate: (t: Omit<Task, 'id'>) => void;
@@ -27,7 +26,7 @@ interface AppState {
   addBudget: (b: CategoryBudget) => void;
   addAsset: (a: Omit<Asset, 'id'>) => void; updateAsset: (id: string, patch: Partial<Asset>) => void; deleteAsset: (id: string) => void; addAssetPayment: (id: string, payment: Omit<AssetPayment, 'id'>) => void; deleteAssetPayment: (assetId: string, paymentId: string) => void;
   addRecurrence: (r: Omit<RecurringFinance, 'id'>) => void; deleteRecurrence: (id: string) => void;
-  addDebt: (d: Omit<Debt, 'id'>) => void; updateDebt: (id: string, patch: Partial<Debt>) => void; deleteDebt: (id: string) => void; payDebtMonth: (debtId: string, month: string) => void;
+  addDebt: (d: Omit<Debt, 'id'>) => void; updateDebt: (id: string, patch: Partial<Debt>) => void; deleteDebt: (id: string) => void; payDebtMonth: (debtId: string, month: string) => void; payDebtEarly: (debtId: string, amount: number) => void;
   addGoal: (g: Omit<Goal, 'id'>) => void; updateGoal: (id: string, patch: Partial<Goal>) => void; deleteGoal: (id: string) => void;
   addDate: (d: Omit<ImportantDate, 'id'>) => void; updateDate: (id: string, patch: Partial<ImportantDate>) => void; deleteDate: (id: string) => void;
   addWorkout: (w: Omit<Workout, 'id'>) => void; toggleWorkout: (id: string) => void; deleteWorkout: (id: string) => void;
@@ -64,6 +63,8 @@ export const useStore = create<AppState>()(
       ],
       dates: [], workouts: [], templates: [], workoutTemplates: [], moods: {}, settings: {},
 
+      setMonthlyBudget: (amount) => set((s) => ({ settings: { ...s.settings, monthlyBudget: amount } })),
+
       addTopic: (t) => set((s) => ({ topics: [...s.topics, { ...t, id: uid() }] })),
       updateTopic: (id, patch) => set((s) => ({ topics: s.topics.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
       deleteTopic: (id) => set((s) => ({ topics: s.topics.filter((t) => t.id !== id), tasks: s.tasks.filter((t) => t.topicId !== id), ideas: s.ideas.filter((i) => i.topicId !== id) })),
@@ -88,22 +89,16 @@ export const useStore = create<AppState>()(
         }
         return { tasks: s.tasks.map(t => t.id === id ? { ...t, done: willDone } : t) };
       }),
-      
+
       addSubtask: (taskId, title) => set((s) => ({ tasks: s.tasks.map((t) => t.id === taskId ? { ...t, subtasks: [...t.subtasks, { id: uid(), title, done: false }] } : t) })),
       toggleSubtask: (taskId, subId, date) => set((s) => ({
         tasks: s.tasks.map((t) => {
           if (t.id !== taskId) return t;
-          return {
-            ...t,
-            subtasks: t.subtasks.map((st) => {
-              if (st.id !== subId) return st;
-              return { ...st, done: !st.done, completedDate: !st.done ? (date || new Date().toISOString().slice(0, 10)) : undefined };
-            })
-          };
+          return { ...t, subtasks: t.subtasks.map((st) => st.id === subId ? { ...st, done: !st.done, completedDate: !st.done ? (date || new Date().toISOString().slice(0, 10)) : undefined } : st) };
         })
       })),
       deleteSubtask: (taskId, subId) => set((s) => ({ tasks: s.tasks.map((t) => t.id === taskId ? { ...t, subtasks: t.subtasks.filter((st) => st.id !== subId) } : t) })),
-      
+
       addAttachment: (taskId, att) => set((s) => ({ tasks: s.tasks.map((t) => t.id === taskId ? { ...t, attachments: [...t.attachments, { ...att, id: uid() }] } : t) })),
       deleteAttachment: (taskId, attId) => set((s) => ({ tasks: s.tasks.map((t) => t.id === taskId ? { ...t, attachments: t.attachments.filter((a) => a.id !== attId) } : t) })),
 
@@ -133,7 +128,7 @@ export const useStore = create<AppState>()(
       addCategory: (c) => set((s) => ({ categories: [...s.categories, { ...c, id: uid() }] })),
       deleteCategory: (id) => set((s) => ({ categories: s.categories.filter(c => c.id !== id) })),
       addBudget: (b) => set((s) => ({ budgets: [...s.budgets, b] })),
-      
+
       addAsset: (a) => set((s) => ({ assets: [...s.assets, { ...a, id: uid(), payments: [] }] })),
       updateAsset: (id, patch) => set((s) => ({ assets: s.assets.map(a => a.id === id ? { ...a, ...patch } : a) })),
       deleteAsset: (id) => set((s) => ({ assets: s.assets.filter(a => a.id !== id) })),
@@ -169,6 +164,21 @@ export const useStore = create<AppState>()(
           return { ...d, schedule, remainingAmount: d.totalAmount - paidAmount };
         })
       })),
+      payDebtEarly: (debtId, amount) => set((s) => ({
+        debts: s.debts.map(d => {
+          if (d.id !== debtId) return d;
+          let remaining = amount;
+          const schedule = (d.schedule || []).map(p => {
+            if (remaining <= 0) return p;
+            if (p.paid) return p;
+            const payNow = Math.min(p.amount, remaining);
+            remaining -= payNow;
+            return { ...p, amount: p.amount - payNow, paid: p.amount - payNow === 0 ? true : p.paid };
+          });
+          const paidAmount = schedule.filter(p => p.paid).reduce((sum, p) => sum + p.amount, 0);
+          return { ...d, schedule, remainingAmount: d.totalAmount - paidAmount };
+        })
+      })),
 
       addGoal: (g) => set((s) => ({ goals: [...s.goals, { ...g, id: uid() }] })),
       updateGoal: (id, patch) => set((s) => ({ goals: s.goals.map(g => g.id === id ? { ...g, ...patch } : g) })),
@@ -200,7 +210,6 @@ export const useStore = create<AppState>()(
       addWorkoutTemplate: (t) => set((s) => ({ workoutTemplates: [...s.workoutTemplates, { ...t, id: uid() }] })),
       deleteWorkoutTemplate: (id) => set((s) => ({ workoutTemplates: s.workoutTemplates.filter((t) => t.id !== id) })),
       updateWorkoutTemplate: (id, patch) => set((s) => ({ workoutTemplates: s.workoutTemplates.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
-      
       applyWorkoutTemplate: (id, date) => {
         const tpl = get().workoutTemplates.find((t) => t.id === id);
         if (!tpl) return;
@@ -208,13 +217,12 @@ export const useStore = create<AppState>()(
         set((s) => ({ workouts: [...s.workouts, newWorkout] }));
       },
       setMood: (date, mood) => set((s) => ({ moods: { ...s.moods, [date]: mood } })),
-      setMonthlyBudget: (amount) => set((s) => ({ settings: { ...s.settings, monthlyBudget: amount } })),
-      
+
       addShoppingItem: (name) => set((s) => ({ shoppingList: [...s.shoppingList, { id: uid(), name, done: false }] })),
       toggleShoppingItem: (id) => set((s) => ({ shoppingList: s.shoppingList.map(i => i.id === id ? { ...i, done: !i.done } : i) })),
       deleteShoppingItem: (id) => set((s) => ({ shoppingList: s.shoppingList.filter(i => i.id !== id) })),
       clearShoppingList: () => set({ shoppingList: [] }),
     }),
-    { name: 'lifehub-local-v20' }
+    { name: 'lifehub-local-v21' }
   )
 );
