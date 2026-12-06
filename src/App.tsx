@@ -13,6 +13,7 @@ import More from './modules/more';
 import Habits from './modules/habits';
 import Analytics from './modules/analytics';
 import Shopping from './modules/shopping';
+import AllTasks from './modules/allTasks';
 import BottomNav from './components/BottomNav';
 import ReminderBanner from './components/ReminderBanner';
 import Toast from './components/Toast';
@@ -44,6 +45,7 @@ export default function App() {
           <Route path="/habits" element={<Habits />} />
           <Route path="/analytics" element={<Analytics />} />
           <Route path="/shopping" element={<Shopping />} />
+          <Route path="/alltasks" element={<AllTasks />} />
         </Routes>
       </div>
       <BottomNav />

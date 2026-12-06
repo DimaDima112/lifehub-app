@@ -166,6 +166,10 @@ export default function Planner() {
             <div key={h.id} className="flex items-center gap-2 p-2 neo-raised">
               <div className="flex-1 min-w-0">
                 <span className="font-medium text-sm block truncate" style={{ color: c.hex }}>{h.name}</span>
+                <span className="text-[10px] text-muted block">
+                  {streak > 0 && `🔥  дн. `}
+                  {count > 0 && `• -e мин`}
+                </span>
                 {streak > 0 && <span className="text-[10px] text-orange-500 font-bold">🔥 {streak} дней подряд</span>}
                 <div className="flex gap-1 mt-1.5">
                   {Array.from({ length: maxSquares }).map((_, i) => (

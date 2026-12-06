@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 
 const links = [
+  { path: '/alltasks', label: 'Все задачи', icon: '📋' },
   { path: '/habits', label: 'Привычки', icon: '🔥' },
   { path: '/analytics', label: 'Аналитика', icon: '📊' },
   { path: '/ideas', label: 'Идеи', icon: '💡' },
