@@ -24,6 +24,8 @@ interface AppState {
   addAccount: (a: Omit<Account, 'id'>) => void; updateAccount: (id: string, patch: Partial<Account>) => void; deleteAccount: (id: string) => void;
   addCategory: (c: Omit<Category, 'id'>) => void; deleteCategory: (id: string) => void;
   addBudget: (b: CategoryBudget) => void;
+  updateBudget: (categoryId: string, limit: number) => void;
+  deleteBudget: (categoryId: string) => void;
   addAsset: (a: Omit<Asset, 'id'>) => void; updateAsset: (id: string, patch: Partial<Asset>) => void; deleteAsset: (id: string) => void; addAssetPayment: (id: string, payment: Omit<AssetPayment, 'id'>) => void; deleteAssetPayment: (assetId: string, paymentId: string) => void;
   addRecurrence: (r: Omit<RecurringFinance, 'id'>) => void; deleteRecurrence: (id: string) => void;
   addDebt: (d: Omit<Debt, 'id'>) => void; updateDebt: (id: string, patch: Partial<Debt>) => void; deleteDebt: (id: string) => void; payDebtMonth: (debtId: string, month: string) => void; payDebtEarly: (debtId: string, amount: number) => void;
@@ -127,7 +129,9 @@ export const useStore = create<AppState>()(
       deleteAccount: (id) => set((s) => ({ accounts: s.accounts.filter(a => a.id !== id) })),
       addCategory: (c) => set((s) => ({ categories: [...s.categories, { ...c, id: uid() }] })),
       deleteCategory: (id) => set((s) => ({ categories: s.categories.filter(c => c.id !== id) })),
-      addBudget: (b) => set((s) => ({ budgets: [...s.budgets, b] })),
+      addBudget: (b) => set((s) => ({ budgets: [...s.budgets.filter(x => x.categoryId !== b.categoryId), b] })),
+      updateBudget: (categoryId, limit) => set((s) => ({ budgets: s.budgets.map(b => b.categoryId === categoryId ? { ...b, limit } : b) })),
+      deleteBudget: (categoryId) => set((s) => ({ budgets: s.budgets.filter(b => b.categoryId !== categoryId) })),
 
       addAsset: (a) => set((s) => ({ assets: [...s.assets, { ...a, id: uid(), payments: [] }] })),
       updateAsset: (id, patch) => set((s) => ({ assets: s.assets.map(a => a.id === id ? { ...a, ...patch } : a) })),
