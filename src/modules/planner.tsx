@@ -405,10 +405,13 @@ export default function Planner() {
               </div>
             </div>
 
-            <div className="mt-4 flex gap-2 shrink-0">
+            <div className="mt-4 flex gap-2 shrink-0 flex-wrap">
               <button className="flex-1 neo-accent py-2 rounded-lg text-sm font-bold" onClick={handleSaveTask}>Сохранить</button>
               {editingId && (
                 <button className="px-4 neo-btn text-red-500 rounded-lg text-sm" onClick={() => { deleteTask(editingId); setShowAdd(false); }}>Удалить</button>
+<button className="px-3 neo-btn text-blue-500 rounded-lg text-sm" onClick={() => { addTaskWithEndDate({ title: editTitle.trim(), topicId: editTopicId, dueDate: editDueDate || undefined, endDate: editEndDate || undefined, notes: editNotes.trim() || undefined, priority: editPriority || undefined, startTime: editStartTime || undefined, endTime: editEndTime || undefined, allDay: editAllDay, recurrence: editRecurrence, location: editLocation.trim() || undefined, subtasks: formSubtasks, attachments: [], done: false }); setShowAdd(false); }}>📋 Копия</button>
+<button className="px-3 neo-btn text-orange-500 rounded-lg text-sm" onClick={() => { if(editDueDate) { const d = new Date(editDueDate); d.setDate(d.getDate() + 1); updateTask(editingId, { dueDate: d.toISOString().slice(0, 10) }); setShowAdd(false); } }}>⏩ +1</button>
+                <button className="px-4 neo-btn text-blue-500 rounded-lg text-sm" onClick={() => { addTaskWithEndDate({ ...taskData, done: false }); setShowAdd(false); }}>📋 Копия</button>
               )}
             </div>
           </div>
