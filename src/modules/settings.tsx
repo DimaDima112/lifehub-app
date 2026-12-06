@@ -1,32 +1,17 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { useStore } from '../store/appStore';
 import { toast } from 'sonner';
 import InstallPWA from '../components/InstallPWA';
+import ExportModal from '../components/ExportModal';
 
 export default function Settings() {
   const store = useStore();
   const fileRef = useRef<HTMLInputElement>(null);
+  const [showExport, setShowExport] = useState(false);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', store.theme === 'dark');
   }, [store.theme]);
-
-  const exportData = () => {
-    const data = {
-      version: 12, exportedAt: new Date().toISOString(),
-      topics: store.topics, tasks: store.tasks, habits: store.habits,
-      ideas: store.ideas, finances: store.finances, dates: store.dates,
-      workouts: store.workouts, templates: store.templates, workoutTemplates: store.workoutTemplates
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `lifehub-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success('Копия скачана');
-  };
 
   const importData = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -37,7 +22,7 @@ export default function Settings() {
       useStore.setState({
         topics: data.topics ?? [], tasks: data.tasks ?? [], habits: data.habits ?? [],
         ideas: data.ideas ?? [], finances: data.finances ?? [], dates: data.dates ?? [],
-        workouts: data.workouts ?? [], templates: data.templates ?? [], workoutTemplates: data.workoutTemplates ?? []
+        workouts: data.workouts ?? [], templates: data.templates ?? [], workoutTemplates: data.workoutTemplates ?? [],
       });
       toast.success('Данные загружены');
     } catch {
@@ -58,8 +43,6 @@ export default function Settings() {
         </div>
       </div>
 
-      
-
       <div className="neo-raised p-4 mb-4">
         <p className="font-bold text-sm mb-3 text-main uppercase tracking-wide">Установка приложения</p>
         <InstallPWA />
@@ -67,9 +50,9 @@ export default function Settings() {
 
       <div className="neo-raised p-4 mb-4">
         <p className="font-bold text-sm mb-3 text-main uppercase tracking-wide">Резервная копия</p>
-        <div className="flex gap-2">
-          <button className="flex-1 neo-accent px-3 py-2 text-sm" onClick={exportData}>⬇ Скачать</button>
-          <button className="flex-1 neo-btn px-3 py-2 text-sm text-main" onClick={() => fileRef.current?.click()}>⬆ Загрузить</button>
+        <div className="flex flex-col gap-2">
+          <button className="neo-accent px-3 py-2 text-sm" onClick={() => setShowExport(true)}>⬇ Экспорт (Markdown / JSON)</button>
+          <button className="neo-btn px-3 py-2 text-sm text-main" onClick={() => fileRef.current?.click()}>⬆ Загрузить JSON</button>
           <input ref={fileRef} type="file" accept="application/json" className="hidden" onChange={importData} />
         </div>
       </div>
@@ -86,6 +69,8 @@ export default function Settings() {
           <li className="flex justify-between"><span>Тренировки:</span> <span className="text-main">{store.workouts.length}</span></li>
         </ul>
       </div>
+
+      <ExportModal isOpen={showExport} onClose={() => setShowExport(false)} />
     </div>
   );
 }
