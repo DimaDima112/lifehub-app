@@ -101,7 +101,6 @@ export default function Finance() {
 
   const year = new Date().getFullYear();
 
-  // Фильтрация по scope
   const scopedFinances = useMemo(() => finances.filter(f => f.scope === scope), [finances, scope]);
   const scopedAccounts = useMemo(() => accounts.filter(a => a.scope === scope), [accounts, scope]);
   const scopedCategories = useMemo(() => categories.filter(c => c.scope === scope), [categories, scope]);
@@ -263,13 +262,12 @@ export default function Finance() {
   const availableTabs: ('overview' | 'accounts' | 'assets' | 'goals' | 'categories' | 'debts' | 'recurrences')[] = 
     scope === 'personal' 
       ? ['overview', 'accounts', 'assets', 'goals', 'categories', 'debts', 'recurrences']
-      : ['overview', 'assets'];
+      : ['overview', 'assets', 'recurrences'];
 
   return (
     <div className="p-4 pb-24">
       <h1 className="text-2xl font-bold mb-4 text-main tracking-tight">Финансы</h1>
 
-      {/* Переключатель Личные / Бизнес */}
       <div className="flex gap-1 mb-4 neo-inset p-1 rounded-xl">
         <button onClick={() => { setScope('personal'); setTab('overview'); setSelectedAssetId(null); setSelectedDebtId(null); }} className={`flex-1 py-2 text-sm font-bold rounded-lg ${scope === 'personal' ? 'neo-raised text-main' : 'text-muted'}`}>Личные</button>
         <button onClick={() => { setScope('business'); setTab('overview'); setSelectedAssetId(null); setSelectedDebtId(null); }} className={`flex-1 py-2 text-sm font-bold rounded-lg ${scope === 'business' ? 'neo-raised text-main' : 'text-muted'}`}>Бизнес</button>
@@ -323,24 +321,64 @@ export default function Finance() {
             </div>
           )}
 
-          {/* Бизнес: сводка по активам */}
           {scope === 'business' && (
-            <div className="neo-raised p-3 mb-4">
-              <p className="text-sm font-bold text-main mb-2">Сводка по бизнесам</p>
-              {scopedAssets.length === 0 && <p className="text-xs text-muted">Добавьте бизнес во вкладке «Бизнесы»</p>}
-              <div className="space-y-2">
-                {scopedAssets.map(a => {
-                  const inc = a.payments?.filter(p => p.type === 'income').reduce((s, p) => s + p.amount, 0) || 0;
-                  const exp = a.payments?.filter(p => p.type === 'expense').reduce((s, p) => s + p.amount, 0) || 0;
-                  return (
-                    <div key={a.id} className="flex justify-between text-xs">
-                      <span className="truncate mr-2">{a.name}</span>
-                      <span className={`font-bold ${inc - exp >= 0 ? 'text-green-600' : 'text-red-600'}`}>{fmtMoney(inc - exp)}</span>
+            <>
+              <div className="neo-raised p-3 mb-4">
+                <div className="flex justify-between items-center mb-2">
+                  <p className="text-xs font-bold text-main uppercase">Бюджет бизнеса на месяц</p>
+                  <div className="flex gap-1 items-center">
+                    <input type="number" className="w-20 neo-inset px-2 py-1 text-xs bg-white dark:bg-slate-800" placeholder="Лимит" value={monthBudgetInput} onChange={e => setMonthBudgetInput(e.target.value)} />
+                    <button className="text-blue-600 text-xs font-bold" onClick={() => { setMonthlyBudget(Number(monthBudgetInput) || 0, 'business'); toast.success('Бюджет установлен'); }}>OK</button>
+                  </div>
+                </div>
+                {monthBudgetNum > 0 && (
+                  <>
+                    <div className="flex justify-between text-[10px] text-muted mb-1">
+                      <span>{fmtMoney(monthExpense)} из {fmtMoney(monthBudgetNum)}</span>
+                      <span>{monthBudgetPercent}%</span>
                     </div>
-                  );
-                })}
+                    <div className="w-full h-2 neo-inset rounded-full overflow-hidden">
+                      <div className={`h-full ${monthBudgetPercent >= 90 ? 'bg-red-500' : monthBudgetPercent >= 70 ? 'bg-yellow-500' : 'bg-green-500'}`} style={{ width: `${monthBudgetPercent}%` }} />
+                    </div>
+                  </>
+                )}
               </div>
-            </div>
+
+              <div className="neo-raised p-3 mb-4">
+                <p className="text-sm font-bold text-main mb-2">Сводка по бизнесам</p>
+                {scopedAssets.length === 0 && <p className="text-xs text-muted">Добавьте бизнес во вкладке «Бизнесы»</p>}
+                <div className="space-y-2">
+                  {scopedAssets.map(a => {
+                    const inc = a.payments?.filter(p => p.type === 'income').reduce((s, p) => s + p.amount, 0) || 0;
+                    const exp = a.payments?.filter(p => p.type === 'expense').reduce((s, p) => s + p.amount, 0) || 0;
+                    return (
+                      <div key={a.id} className="flex justify-between text-xs">
+                        <span className="truncate mr-2">{a.name}</span>
+                        <span className={`font-bold ${inc - exp >= 0 ? 'text-green-600' : 'text-red-600'}`}>{fmtMoney(inc - exp)}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="neo-raised p-3 mb-4">
+                <p className="text-sm font-bold text-main mb-2">Регулярные расходы</p>
+                <div className="space-y-2">
+                  {scopedRecurrences.filter(r => r.type === 'expense').map(r => {
+                    const cat = scopedCategories.find(c => c.id === r.categoryId);
+                    return (
+                      <div key={r.id} className="flex justify-between text-xs">
+                        <span className="text-muted">{cat?.icon} {cat?.name || r.source}</span>
+                        <span className="font-bold text-red-600">{fmtMoney(r.amount)}/мес</span>
+                      </div>
+                    );
+                  })}
+                  {scopedRecurrences.filter(r => r.type === 'expense').length === 0 && (
+                    <p className="text-xs text-muted">Добавьте регулярные расходы во вкладке «Регулярные»</p>
+                  )}
+                </div>
+              </div>
+            </>
           )}
 
           <FinanceChart entries={scopedFinances} year={year} />
@@ -425,7 +463,6 @@ export default function Finance() {
         </>
       )}
 
-      {/* Дальше — все остальные вкладки (goals, accounts, categories, debts, recurrences, assets) */}
       {tab === 'goals' && (
         <div className="space-y-4">
           <div className="neo-inset p-4 space-y-2">
@@ -777,11 +814,12 @@ export default function Finance() {
 
             <div className="w-full overflow-x-auto pb-2">
               <p className="text-xs font-bold text-main mb-1">Транзакции</p>
-              <table className="w-full text-xs text-left min-w-[280px]">
+              <table className="w-full text-xs text-left min-w-[320px]">
                 <thead>
                   <tr className="border-b dark:border-slate-600">
                     <th className="py-2 text-muted font-bold uppercase text-[10px]">Дата</th>
                     <th className="py-2 text-muted font-bold uppercase text-[10px]">Тип</th>
+                    <th className="py-2 text-muted font-bold uppercase text-[10px]">Комментарий</th>
                     <th className="py-2 text-muted font-bold uppercase text-[10px] text-right">Сумма</th>
                     <th></th>
                   </tr>
@@ -791,6 +829,7 @@ export default function Finance() {
                     <tr key={p.id} className="border-b dark:border-slate-700 last:border-0">
                       <td className="py-2">{p.month}</td>
                       <td className="py-2 text-[10px] font-bold uppercase"><span className={p.type === 'income' ? 'text-green-600' : 'text-red-600'}>{p.type === 'income' ? 'Доход' : 'Расход'}</span></td>
+                      <td className="py-2 text-muted truncate max-w-[80px]">{p.description || '—'}</td>
                       <td className={`py-2 text-right font-bold ${p.type === 'income' ? 'text-green-600' : 'text-red-600'}`}>{p.type === 'income' ? '+' : '−'}{p.amount}</td>
                       <td className="py-2 text-right"><button onClick={() => deleteAssetPayment(selectedAsset.id, p.id)} className="text-red-400 text-xs">✕</button></td>
                     </tr>
