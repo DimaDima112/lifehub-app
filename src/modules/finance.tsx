@@ -93,9 +93,7 @@ export default function Finance() {
   const [recSource, setRecSource] = useState('');
   const [recDay, setRecDay] = useState('1');
 
-  const monthBudget = scope === 'business'
-    ? (settings.businessMonthlyBudget ? String(settings.businessMonthlyBudget) : '')
-    : (settings.monthlyBudget ? String(settings.monthlyBudget) : '');
+  const monthBudget = settings.monthlyBudget ? String(settings.monthlyBudget) : '';
   const [monthBudgetInput, setMonthBudgetInput] = useState(monthBudget);
   const [earlyAmount, setEarlyAmount] = useState('');
 
@@ -116,7 +114,7 @@ export default function Finance() {
   const balance = income - expense;
 
   const monthExpense = inPeriod.filter(f => f.date.startsWith(today().slice(0, 7)) && f.type === 'expense').reduce((s, f) => s + f.amount, 0);
-  const monthBudgetNum = scope === 'business' ? (settings.businessMonthlyBudget || 0) : (settings.monthlyBudget || 0);
+  const monthBudgetNum = settings.monthlyBudget || 0;
   const monthBudgetPercent = monthBudgetNum > 0 ? Math.min(100, Math.round((monthExpense / monthBudgetNum) * 100)) : 0;
 
   const filtered = useMemo(() => {
@@ -150,10 +148,7 @@ export default function Finance() {
 
     if (debtId) {
       const debt = debts.find(d => d.id === debtId);
-      if (debt) {
-        payDebtMonth(debt.id, num);
-        toast.success(`Платёж внесён: ${fmtMoney(num)}`);
-      }
+      if (debt) { payDebtMonth(debt.id, num); toast.success(`Платёж внесён: ${fmtMoney(num)}`); }
     } else if (accountId) {
       const acc = accounts.find(a => a.id === accountId);
       if (acc) updateAccount(accountId, { balance: type === 'income' ? acc.balance + num : acc.balance - num });
@@ -161,9 +156,7 @@ export default function Finance() {
 
     if (type === 'expense' && monthBudgetNum > 0) {
       const newTotal = monthExpense + num;
-      if (newTotal >= monthBudgetNum * 0.9) {
-        toast.warning(`Внимание: вы потратили ${Math.round((newTotal / monthBudgetNum) * 100)}% от месячного бюджета!`);
-      }
+      if (newTotal >= monthBudgetNum * 0.9) toast.warning(`Внимание: вы потратили ${Math.round((newTotal / monthBudgetNum) * 100)}% от месячного бюджета!`);
     }
 
     if (editId) { deleteFinance(editId); addFinance({ date, type, amount: num, source: source.trim() || (debtId ? `Платёж по кредиту` : ''), categoryId, accountId, debtId, scope }); setEditId(null); toast.success('Обновлено'); }
@@ -174,8 +167,7 @@ export default function Finance() {
   const startEdit = (f: FinanceEntry) => {
     setTab('overview'); setEditId(f.id); setType(f.type); setAmount(String(f.amount));
     setSource(f.source); setCategoryId(f.categoryId || ''); setAccountId(f.accountId || ''); setDate(f.date);
-    setDebtId(f.debtId || '');
-    window.scrollTo(0, 0);
+    setDebtId(f.debtId || ''); window.scrollTo(0, 0);
   };
 
   const handleSaveAsset = () => {
@@ -194,29 +186,17 @@ export default function Finance() {
 
   const handleSaveDebt = () => {
     if (!debtName || !debtTotal || !debtTerm) return;
-    if (editDebtId) {
-      updateDebt(editDebtId, { name: debtName, totalAmount: Number(debtTotal), remainingAmount: Number(debtTotal), interestRate: Number(debtRate) || 0, termMonths: Number(debtTerm), paymentDay: Number(debtPaymentDay) || 1 });
-      setEditDebtId(null);
-      toast.success('Кредит обновлен');
-    } else {
-      addDebt({ name: debtName, totalAmount: Number(debtTotal), remainingAmount: Number(debtTotal), interestRate: Number(debtRate) || 0, monthlyPayment: 0, termMonths: Number(debtTerm), paymentDay: Number(debtPaymentDay) || 1, scope });
-      toast.success('Кредит создан');
-    }
+    if (editDebtId) { updateDebt(editDebtId, { name: debtName, totalAmount: Number(debtTotal), remainingAmount: Number(debtTotal), interestRate: Number(debtRate) || 0, termMonths: Number(debtTerm), paymentDay: Number(debtPaymentDay) || 1 }); setEditDebtId(null); toast.success('Кредит обновлен'); }
+    else { addDebt({ name: debtName, totalAmount: Number(debtTotal), remainingAmount: Number(debtTotal), interestRate: Number(debtRate) || 0, monthlyPayment: 0, termMonths: Number(debtTerm), paymentDay: Number(debtPaymentDay) || 1, scope }); toast.success('Кредит создан'); }
     setDebtName(''); setDebtTotal(''); setDebtRate(''); setDebtTerm('12'); setDebtPaymentDay('1');
   };
 
   const handleSaveCategory = () => {
     if (!catName) return;
     if (editingCatId) {
-      if (catBudget) {
-        const existing = budgets.find(b => b.categoryId === editingCatId);
-        if (existing) updateBudget(editingCatId, Number(catBudget));
-        else addBudget({ categoryId: editingCatId, limit: Number(catBudget) });
-      } else {
-        deleteBudget(editingCatId);
-      }
-      setEditingCatId(null);
-      toast.success('Категория обновлена');
+      if (catBudget) { const existing = budgets.find(b => b.categoryId === editingCatId); if (existing) updateBudget(editingCatId, Number(catBudget)); else addBudget({ categoryId: editingCatId, limit: Number(catBudget) }); }
+      else deleteBudget(editingCatId);
+      setEditingCatId(null); toast.success('Категория обновлена');
     } else {
       addCategory({ name: catName, icon: catIcon, type: catType, scope });
       if (catBudget) {
@@ -232,13 +212,9 @@ export default function Finance() {
   };
 
   const startEditCategory = (c: Category) => {
-    setEditingCatId(c.id);
-    setCatName(c.name);
-    setCatIcon(c.icon);
-    setCatType(c.type);
+    setEditingCatId(c.id); setCatName(c.name); setCatIcon(c.icon); setCatType(c.type);
     const b = budgets.find(x => x.categoryId === c.id);
-    setCatBudget(b ? String(b.limit) : '');
-    window.scrollTo(0, 0);
+    setCatBudget(b ? String(b.limit) : ''); window.scrollTo(0, 0);
   };
 
   const selectedAsset = scopedAssets.find(a => a.id === selectedAssetId);
@@ -262,7 +238,7 @@ export default function Finance() {
   const availableTabs: ('overview' | 'accounts' | 'assets' | 'goals' | 'categories' | 'debts' | 'recurrences')[] = 
     scope === 'personal' 
       ? ['overview', 'accounts', 'assets', 'goals', 'categories', 'debts', 'recurrences']
-      : ['overview', 'assets', 'recurrences'];
+      : ['overview', 'assets'];
 
   return (
     <div className="p-4 pb-24">
@@ -324,58 +300,24 @@ export default function Finance() {
           {scope === 'business' && (
             <>
               <div className="neo-raised p-3 mb-4">
-                <div className="flex justify-between items-center mb-2">
-                  <p className="text-xs font-bold text-main uppercase">Бюджет бизнеса на месяц</p>
-                  <div className="flex gap-1 items-center">
-                    <input type="number" className="w-20 neo-inset px-2 py-1 text-xs bg-white dark:bg-slate-800" placeholder="Лимит" value={monthBudgetInput} onChange={e => setMonthBudgetInput(e.target.value)} />
-                    <button className="text-blue-600 text-xs font-bold" onClick={() => { setMonthlyBudget(Number(monthBudgetInput) || 0, 'business'); toast.success('Бюджет установлен'); }}>OK</button>
-                  </div>
-                </div>
-                {monthBudgetNum > 0 && (
-                  <>
-                    <div className="flex justify-between text-[10px] text-muted mb-1">
-                      <span>{fmtMoney(monthExpense)} из {fmtMoney(monthBudgetNum)}</span>
-                      <span>{monthBudgetPercent}%</span>
-                    </div>
-                    <div className="w-full h-2 neo-inset rounded-full overflow-hidden">
-                      <div className={`h-full ${monthBudgetPercent >= 90 ? 'bg-red-500' : monthBudgetPercent >= 70 ? 'bg-yellow-500' : 'bg-green-500'}`} style={{ width: `${monthBudgetPercent}%` }} />
-                    </div>
-                  </>
-                )}
-              </div>
-
-              <div className="neo-raised p-3 mb-4">
                 <p className="text-sm font-bold text-main mb-2">Сводка по бизнесам</p>
                 {scopedAssets.length === 0 && <p className="text-xs text-muted">Добавьте бизнес во вкладке «Бизнесы»</p>}
-                <div className="space-y-2">
+                <div className="space-y-1">
                   {scopedAssets.map(a => {
                     const inc = a.payments?.filter(p => p.type === 'income').reduce((s, p) => s + p.amount, 0) || 0;
                     const exp = a.payments?.filter(p => p.type === 'expense').reduce((s, p) => s + p.amount, 0) || 0;
+                    const profit = inc - exp;
+                    const yieldPct = a.value > 0 ? ((profit / a.value) * 100).toFixed(1) : '0';
                     return (
-                      <div key={a.id} className="flex justify-between text-xs">
-                        <span className="truncate mr-2">{a.name}</span>
-                        <span className={`font-bold ${inc - exp >= 0 ? 'text-green-600' : 'text-red-600'}`}>{fmtMoney(inc - exp)}</span>
+                      <div key={a.id} className="flex justify-between text-xs py-1 border-b dark:border-slate-700 last:border-0">
+                        <span className="truncate mr-2 flex-1">{a.name}</span>
+                        <span className="text-green-600 font-medium w-16 text-right">+{fmtMoney(inc)}</span>
+                        <span className="text-red-600 font-medium w-16 text-right">−{fmtMoney(exp)}</span>
+                        <span className={`font-bold w-20 text-right ${profit >= 0 ? 'text-green-600' : 'text-red-600'}`}>{fmtMoney(profit)}</span>
+                        <span className="text-blue-600 font-bold w-14 text-right">{yieldPct}%</span>
                       </div>
                     );
                   })}
-                </div>
-              </div>
-
-              <div className="neo-raised p-3 mb-4">
-                <p className="text-sm font-bold text-main mb-2">Регулярные расходы</p>
-                <div className="space-y-2">
-                  {scopedRecurrences.filter(r => r.type === 'expense').map(r => {
-                    const cat = scopedCategories.find(c => c.id === r.categoryId);
-                    return (
-                      <div key={r.id} className="flex justify-between text-xs">
-                        <span className="text-muted">{cat?.icon} {cat?.name || r.source}</span>
-                        <span className="font-bold text-red-600">{fmtMoney(r.amount)}/мес</span>
-                      </div>
-                    );
-                  })}
-                  {scopedRecurrences.filter(r => r.type === 'expense').length === 0 && (
-                    <p className="text-xs text-muted">Добавьте регулярные расходы во вкладке «Регулярные»</p>
-                  )}
                 </div>
               </div>
             </>
@@ -478,12 +420,8 @@ export default function Finance() {
             </div>
             <button className="neo-accent w-full py-2 rounded-lg text-sm font-bold" onClick={() => {
               if (!goalName || !goalTarget) return;
-              if (editGoalId) {
-                updateGoal(editGoalId, { name: goalName, description: goalDesc, target: Number(goalTarget), current: Number(goalCurrent) });
-                setEditGoalId(null);
-              } else {
-                addGoal({ name: goalName, description: goalDesc, target: Number(goalTarget), current: Number(goalCurrent) || 0, scope });
-              }
+              if (editGoalId) { updateGoal(editGoalId, { name: goalName, description: goalDesc, target: Number(goalTarget), current: Number(goalCurrent) }); setEditGoalId(null); }
+              else { addGoal({ name: goalName, description: goalDesc, target: Number(goalTarget), current: Number(goalCurrent) || 0, scope }); }
               setGoalName(''); setGoalDesc(''); setGoalTarget(''); setGoalCurrent('');
               toast.success(editGoalId ? 'Цель обновлена' : 'Цель создана');
             }}>{editGoalId ? 'Сохранить' : 'Создать'}</button>
