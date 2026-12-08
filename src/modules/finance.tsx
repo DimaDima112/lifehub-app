@@ -3,6 +3,7 @@ import { useStore } from '../store/appStore';
 import { fmtMoney } from '../utils/financeUtils';
 import { formatDate } from '../utils/formatDate';
 import FinanceChart from '../components/FinanceChart';
+import BusinessChart from '../components/BusinessChart';
 import { toast } from 'sonner';
 import type { FinanceEntry, Account, Asset, Debt, Goal, Category, Scope } from '../store/types';
 
@@ -275,133 +276,146 @@ export default function Finance() {
           </div>
 
           {scope === 'personal' && (
-            <div className="neo-raised p-3 mb-4">
-              <div className="flex justify-between items-center mb-2">
-                <p className="text-xs font-bold text-main uppercase">Бюджет месяца</p>
-                <div className="flex gap-1 items-center">
-                  <input type="number" className="w-20 neo-inset px-2 py-1 text-xs bg-white dark:bg-slate-800" placeholder="Лимит" value={monthBudgetInput} onChange={e => setMonthBudgetInput(e.target.value)} />
-                  <button className="text-blue-600 text-xs font-bold" onClick={() => { setMonthlyBudget(Number(monthBudgetInput) || 0, 'personal'); toast.success('Бюджет установлен'); }}>OK</button>
-                </div>
-              </div>
-              {monthBudgetNum > 0 && (
-                <>
-                  <div className="flex justify-between text-[10px] text-muted mb-1">
-                    <span>{fmtMoney(monthExpense)} из {fmtMoney(monthBudgetNum)}</span>
-                    <span>{monthBudgetPercent}%</span>
-                  </div>
-                  <div className="w-full h-2 neo-inset rounded-full overflow-hidden">
-                    <div className={`h-full ${monthBudgetPercent >= 90 ? 'bg-red-500' : monthBudgetPercent >= 70 ? 'bg-yellow-500' : 'bg-green-500'}`} style={{ width: `${monthBudgetPercent}%` }} />
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-
-          {scope === 'business' && (
             <>
               <div className="neo-raised p-3 mb-4">
-                <p className="text-sm font-bold text-main mb-2">Сводка по бизнесам</p>
-                {scopedAssets.length === 0 && <p className="text-xs text-muted">Добавьте бизнес во вкладке «Бизнесы»</p>}
-                <div className="space-y-1">
-                  {scopedAssets.map(a => {
-                    const inc = a.payments?.filter(p => p.type === 'income').reduce((s, p) => s + p.amount, 0) || 0;
-                    const exp = a.payments?.filter(p => p.type === 'expense').reduce((s, p) => s + p.amount, 0) || 0;
-                    const profit = inc - exp;
-                    const yieldPct = a.value > 0 ? ((profit / a.value) * 100).toFixed(1) : '0';
-                    return (
-                      <div key={a.id} className="flex justify-between text-xs py-1 border-b dark:border-slate-700 last:border-0">
-                        <span className="truncate mr-2 flex-1">{a.name}</span>
-                        <span className="text-green-600 font-medium w-16 text-right">+{fmtMoney(inc)}</span>
-                        <span className="text-red-600 font-medium w-16 text-right">−{fmtMoney(exp)}</span>
-                        <span className={`font-bold w-20 text-right ${profit >= 0 ? 'text-green-600' : 'text-red-600'}`}>{fmtMoney(profit)}</span>
-                        <span className="text-blue-600 font-bold w-14 text-right">{yieldPct}%</span>
-                      </div>
-                    );
-                  })}
+                <div className="flex justify-between items-center mb-2">
+                  <p className="text-xs font-bold text-main uppercase">Бюджет месяца</p>
+                  <div className="flex gap-1 items-center">
+                    <input type="number" className="w-20 neo-inset px-2 py-1 text-xs bg-white dark:bg-slate-800" placeholder="Лимит" value={monthBudgetInput} onChange={e => setMonthBudgetInput(e.target.value)} />
+                    <button className="text-blue-600 text-xs font-bold" onClick={() => { setMonthlyBudget(Number(monthBudgetInput) || 0, 'personal'); toast.success('Бюджет установлен'); }}>OK</button>
+                  </div>
                 </div>
+                {monthBudgetNum > 0 && (
+                  <>
+                    <div className="flex justify-between text-[10px] text-muted mb-1">
+                      <span>{fmtMoney(monthExpense)} из {fmtMoney(monthBudgetNum)}</span>
+                      <span>{monthBudgetPercent}%</span>
+                    </div>
+                    <div className="w-full h-2 neo-inset rounded-full overflow-hidden">
+                      <div className={`h-full ${monthBudgetPercent >= 90 ? 'bg-red-500' : monthBudgetPercent >= 70 ? 'bg-yellow-500' : 'bg-green-500'}`} style={{ width: `${monthBudgetPercent}%` }} />
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <FinanceChart entries={scopedFinances} year={year} />
+
+              <div className="neo-inset p-4 mb-6 space-y-2">
+                <select className="w-full neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800 font-bold" value={type} onChange={(e) => setType(e.target.value as any)}>
+                  <option value="income">Доход</option><option value="expense">Расход</option><option value="transfer">Перевод</option>
+                </select>
+
+                {type === 'transfer' ? (
+                  <div className="space-y-2">
+                    <div className="flex gap-2">
+                      <input className="flex-1 min-w-0 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Сумма" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
+                      <input className="w-20 neo-inset px-2 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Комиссия %" type="number" value={commission} onChange={(e) => setCommission(e.target.value)} />
+                    </div>
+                    <div className="flex gap-2">
+                      <select className="flex-1 min-w-0 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" value={fromAcc} onChange={e => setFromAcc(e.target.value)}><option value="">Откуда</option>{scopedAccounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
+                      <select className="flex-1 min-w-0 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" value={toAcc} onChange={e => setToAcc(e.target.value)}><option value="">Куда</option>{scopedAccounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <div className="flex gap-2">
+                      <input className="flex-1 min-w-0 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Сумма" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
+                      <input className="w-[115px] neo-inset px-2 py-2 text-sm bg-white dark:bg-slate-800" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+                    </div>
+                    <input className="w-full neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Источник" value={source} onChange={(e) => setSource(e.target.value)} />
+                    <div className="flex gap-2">
+                      <select className="flex-1 min-w-0 neo-inset px-2 py-2 text-sm bg-white dark:bg-slate-800" value={categoryId} onChange={e => setCategoryId(e.target.value)}>
+                        <option value="">Без категории</option>
+                        {scopedCategories.filter(c => c.type === type).map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
+                      </select>
+                      <select className="flex-1 min-w-0 neo-inset px-2 py-2 text-sm bg-white dark:bg-slate-800" value={accountId} onChange={e => setAccountId(e.target.value)}>
+                        <option value="">Без счета</option>
+                        {scopedAccounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                      </select>
+                    </div>
+                    {type === 'expense' && (
+                      <select className="w-full neo-inset px-2 py-2 text-sm bg-white dark:bg-slate-800" value={debtId} onChange={e => setDebtId(e.target.value)}>
+                        <option value="">Погасить кредит</option>
+                        {scopedDebts.map(d => <option key={d.id} value={d.id}>{d.name} (осталось {fmtMoney(d.remainingAmount)})</option>)}
+                      </select>
+                    )}
+                  </div>
+                )}
+                <button className="neo-accent px-5 w-full py-2 rounded-lg text-sm font-bold mt-1" onClick={submit}>{type === 'transfer' ? 'Перевести' : (editId ? 'Сохранить' : 'Добавить')}</button>
+              </div>
+
+              <div className="flex gap-2 mb-3">
+                <input className="flex-1 min-w-0 neo-inset px-3 py-2 text-sm" placeholder="🔍 Поиск..." value={search} onChange={e => setSearch(e.target.value)} />
+                <select className="neo-inset px-2 py-2 text-sm" value={filterType} onChange={e => setFilterType(e.target.value as any)}><option value="all">Все</option><option value="income">Доходы</option><option value="expense">Расходы</option></select>
+              </div>
+
+              <div className="space-y-4">
+                {Object.entries(grouped).sort((a, b) => b[0].localeCompare(a[0])).map(([dateStr, entries]) => (
+                  <div key={dateStr}>
+                    <div className="text-[10px] font-bold text-muted uppercase mb-1 px-1">{formatDate(dateStr)}</div>
+                    <div className="space-y-1.5">
+                      {entries.map((f: FinanceEntry) => {
+                        const cat = scopedCategories.find(c => c.id === f.categoryId);
+                        return (
+                          <div key={f.id} className="flex items-center gap-3 p-3 neo-raised text-sm overflow-hidden">
+                            <span className="text-xl shrink-0">{cat?.icon || (f.type === 'income' ? '💵' : '🛒')}</span>
+                            <div className="flex-1 min-w-0 pr-1">
+                              <span className="font-medium truncate block text-main">{f.source}</span>
+                              <span className="text-[10px] text-muted truncate block">{cat?.name || 'Без категории'}</span>
+                            </div>
+                            <span className={`font-bold shrink-0 ${f.type === 'income' ? 'text-green-600' : 'text-red-600'}`}>{f.type === 'income' ? '+' : '−'}{fmtMoney(f.amount)}</span>
+                            <div className="flex gap-1 shrink-0">
+                              <button className="text-muted hover:text-blue-500 w-7 h-7 flex items-center justify-center neo-btn" onClick={() => startEdit(f)}>✏️</button>
+                              <button className="text-muted hover:text-red-500 w-7 h-7 flex items-center justify-center neo-btn" onClick={() => setDeleteId(f.id)}>✕</button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
             </>
           )}
 
-          <FinanceChart entries={scopedFinances} year={year} />
-
-          {scope === 'personal' && (
-            <div className="neo-inset p-4 mb-6 space-y-2">
-              <select className="w-full neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800 font-bold" value={type} onChange={(e) => setType(e.target.value as any)}>
-                <option value="income">Доход</option><option value="expense">Расход</option><option value="transfer">Перевод</option>
-              </select>
-
-              {type === 'transfer' ? (
-                <div className="space-y-2">
-                  <div className="flex gap-2">
-                    <input className="flex-1 min-w-0 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Сумма" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
-                    <input className="w-20 neo-inset px-2 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Комиссия %" type="number" value={commission} onChange={(e) => setCommission(e.target.value)} />
-                  </div>
-                  <div className="flex gap-2">
-                    <select className="flex-1 min-w-0 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" value={fromAcc} onChange={e => setFromAcc(e.target.value)}><option value="">Откуда</option>{scopedAccounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
-                    <select className="flex-1 min-w-0 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" value={toAcc} onChange={e => setToAcc(e.target.value)}><option value="">Куда</option>{scopedAccounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <div className="flex gap-2">
-                    <input className="flex-1 min-w-0 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Сумма" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
-                    <input className="w-[115px] neo-inset px-2 py-2 text-sm bg-white dark:bg-slate-800" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-                  </div>
-                  <input className="w-full neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Источник" value={source} onChange={(e) => setSource(e.target.value)} />
-                  <div className="flex gap-2">
-                    <select className="flex-1 min-w-0 neo-inset px-2 py-2 text-sm bg-white dark:bg-slate-800" value={categoryId} onChange={e => setCategoryId(e.target.value)}>
-                      <option value="">Без категории</option>
-                      {scopedCategories.filter(c => c.type === type).map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
-                    </select>
-                    <select className="flex-1 min-w-0 neo-inset px-2 py-2 text-sm bg-white dark:bg-slate-800" value={accountId} onChange={e => setAccountId(e.target.value)}>
-                      <option value="">Без счета</option>
-                      {scopedAccounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-                    </select>
-                  </div>
-                  {type === 'expense' && (
-                    <select className="w-full neo-inset px-2 py-2 text-sm bg-white dark:bg-slate-800" value={debtId} onChange={e => setDebtId(e.target.value)}>
-                      <option value="">Погасить кредит</option>
-                      {scopedDebts.map(d => <option key={d.id} value={d.id}>{d.name} (осталось {fmtMoney(d.remainingAmount)})</option>)}
-                    </select>
-                  )}
-                </div>
-              )}
-              <button className="neo-accent px-5 w-full py-2 rounded-lg text-sm font-bold mt-1" onClick={submit}>{type === 'transfer' ? 'Перевести' : (editId ? 'Сохранить' : 'Добавить')}</button>
-            </div>
-          )}
-
-          <div className="flex gap-2 mb-3">
-            <input className="flex-1 min-w-0 neo-inset px-3 py-2 text-sm" placeholder="🔍 Поиск..." value={search} onChange={e => setSearch(e.target.value)} />
-            <select className="neo-inset px-2 py-2 text-sm" value={filterType} onChange={e => setFilterType(e.target.value as any)}><option value="all">Все</option><option value="income">Доходы</option><option value="expense">Расходы</option></select>
-          </div>
-
-          <div className="space-y-4">
-            {Object.entries(grouped).sort((a, b) => b[0].localeCompare(a[0])).map(([dateStr, entries]) => (
-              <div key={dateStr}>
-                <div className="text-[10px] font-bold text-muted uppercase mb-1 px-1">{formatDate(dateStr)}</div>
-                <div className="space-y-1.5">
-                  {entries.map((f: FinanceEntry) => {
-                    const cat = scopedCategories.find(c => c.id === f.categoryId);
-                    return (
-                      <div key={f.id} className="flex items-center gap-3 p-3 neo-raised text-sm overflow-hidden">
-                        <span className="text-xl shrink-0">{cat?.icon || (f.type === 'income' ? '💵' : '🛒')}</span>
-                        <div className="flex-1 min-w-0 pr-1">
-                          <span className="font-medium truncate block text-main">{f.source}</span>
-                          <span className="text-[10px] text-muted truncate block">{cat?.name || 'Без категории'}</span>
-                        </div>
-                        <span className={`font-bold shrink-0 ${f.type === 'income' ? 'text-green-600' : 'text-red-600'}`}>{f.type === 'income' ? '+' : '−'}{fmtMoney(f.amount)}</span>
-                        <div className="flex gap-1 shrink-0">
-                          <button className="text-muted hover:text-blue-500 w-7 h-7 flex items-center justify-center neo-btn" onClick={() => startEdit(f)}>✏️</button>
-                          <button className="text-muted hover:text-red-500 w-7 h-7 flex items-center justify-center neo-btn" onClick={() => setDeleteId(f.id)}>✕</button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+          {scope === 'business' && (
+            <>
+              <div className="neo-raised p-3 mb-4 overflow-x-auto">
+                <p className="text-sm font-bold text-main mb-2">Доходность по бизнесам</p>
+                <table className="w-full text-xs min-w-[320px]">
+                  <thead>
+                    <tr className="border-b dark:border-slate-600">
+                      <th className="text-left py-1 text-muted font-bold uppercase text-[10px]">Бизнес</th>
+                      <th className="text-right py-1 text-muted font-bold uppercase text-[10px]">Доход</th>
+                      <th className="text-right py-1 text-muted font-bold uppercase text-[10px]">Расход</th>
+                      <th className="text-right py-1 text-muted font-bold uppercase text-[10px]">Прибыль</th>
+                      <th className="text-right py-1 text-muted font-bold uppercase text-[10px]">Доходн.</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {scopedAssets.map(a => {
+                      const inc = a.payments?.filter(p => p.type === 'income').reduce((s, p) => s + p.amount, 0) || 0;
+                      const exp = a.payments?.filter(p => p.type === 'expense').reduce((s, p) => s + p.amount, 0) || 0;
+                      const profit = inc - exp;
+                      const yieldPct = a.value > 0 ? ((profit / a.value) * 100).toFixed(1) : '0';
+                      return (
+                        <tr key={a.id} className="border-b dark:border-slate-700 last:border-0">
+                          <td className="py-1 truncate max-w-[90px]">{a.name}</td>
+                          <td className="py-1 text-right text-green-600">{fmtMoney(inc)}</td>
+                          <td className="py-1 text-right text-red-600">{fmtMoney(exp)}</td>
+                          <td className={`py-1 text-right font-bold ${profit >= 0 ? 'text-green-600' : 'text-red-600'}`}>{fmtMoney(profit)}</td>
+                          <td className="py-1 text-right text-blue-600 font-bold">{yieldPct}%</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                {scopedAssets.length === 0 && <p className="text-xs text-muted">Добавьте бизнес во вкладке «Бизнесы»</p>}
               </div>
-            ))}
-          </div>
+
+              <BusinessChart assets={scopedAssets} year={year} />
+            </>
+          )}
         </>
       )}
 
