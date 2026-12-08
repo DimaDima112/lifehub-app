@@ -429,8 +429,8 @@ export default function Finance() {
             <input className="w-full neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Название" value={goalName} onChange={e => setGoalName(e.target.value)} />
             <input className="w-full neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Описание" value={goalDesc} onChange={e => setGoalDesc(e.target.value)} />
             <div className="flex gap-2">
-              <input type="number" className="flex-1 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Сумма цели" value={goalTarget} onChange={e => setGoalTarget(e.target.value)} />
-              <input type="number" className="flex-1 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Накоплено" value={goalCurrent} onChange={e => setGoalCurrent(e.target.value)} />
+              <input type="number" className="flex-1 min-w-0 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Сумма цели" value={goalTarget} onChange={e => setGoalTarget(e.target.value)} />
+              <input type="number" className="flex-1 min-w-0 neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800" placeholder="Накоплено" value={goalCurrent} onChange={e => setGoalCurrent(e.target.value)} />
             </div>
             <button className="neo-accent w-full py-2 rounded-lg text-sm font-bold" onClick={() => {
               if (!goalName || !goalTarget) return;
@@ -445,33 +445,41 @@ export default function Finance() {
             const pct = Math.min(100, Math.round((g.current / g.target) * 100));
             const expanded = expandedGoal === g.id;
             return (
-              <div key={g.id} className="neo-raised p-3 cursor-pointer" onClick={() => setExpandedGoal(expanded ? null : g.id)}>
-                <div className="flex justify-between items-center mb-1">
-                  <span className="font-bold text-sm truncate mr-2">{g.name}</span>
+              <div key={g.id} className="neo-raised p-3 cursor-pointer overflow-hidden" onClick={() => setExpandedGoal(expanded ? null : g.id)}>
+                <div className="flex justify-between items-center mb-1 gap-2">
+                  <span className="font-bold text-sm truncate flex-1">{g.name}</span>
                   <div className="flex gap-1 shrink-0">
                     <button className="text-muted hover:text-blue-500 w-7 h-7 flex items-center justify-center neo-btn" onClick={(e) => { e.stopPropagation(); setEditGoalId(g.id); setGoalName(g.name); setGoalDesc(g.description || ''); setGoalTarget(String(g.target)); setGoalCurrent(String(g.current)); }}>✏️</button>
                     <button className="text-muted hover:text-red-500 w-7 h-7 flex items-center justify-center neo-btn" onClick={(e) => { e.stopPropagation(); if(confirm('Удалить цель?')) deleteGoal(g.id); }}>✕</button>
                   </div>
                 </div>
-                {g.description && <p className="text-xs text-muted mb-1">{g.description}</p>}
-                <div className="flex justify-between text-[10px] text-muted mb-1"><span>{fmtMoney(g.current)} / {fmtMoney(g.target)}</span><span>{pct}%</span></div>
-                <div className="w-full h-2 neo-inset rounded-full overflow-hidden"><div className="h-full bg-blue-500" style={{ width: `${pct}%` }} /></div>
+                {g.description && <p className="text-xs text-muted mb-1 truncate">{g.description}</p>}
+                <div className="flex justify-between text-[10px] text-muted mb-1">
+                  <span className="truncate">{fmtMoney(g.current)} / {fmtMoney(g.target)}</span>
+                  <span className="shrink-0 ml-2">{pct}%</span>
+                </div>
+                <div className="w-full h-2 neo-inset rounded-full overflow-hidden">
+                  <div className="h-full bg-blue-500" style={{ width: `${pct}%` }} />
+                </div>
+
                 {expanded && (
                   <div className="mt-3 pt-3 border-t dark:border-slate-700" onClick={e => e.stopPropagation()}>
                     <p className="text-xs font-bold mb-2">Транзакции</p>
-                    <div className="max-h-32 overflow-y-auto space-y-1 mb-2">
+                    <div className="max-h-40 overflow-y-auto space-y-1 mb-2 pr-1">
                       {(g.transactions || []).map(t => (
-                        <div key={t.id} className="flex justify-between text-xs">
-                          <span className="text-muted">{formatDate(t.date)}{t.note && ` · ${t.note}`}</span>
-                          <span className="font-bold text-green-600">+{fmtMoney(t.amount)}</span>
+                        <div key={t.id} className="flex justify-between text-xs gap-2 bg-gray-50 dark:bg-slate-800 p-1.5 rounded">
+                          <span className="text-muted truncate flex-1 min-w-0">{formatDate(t.date)}{t.note && ` · ${t.note}`}</span>
+                          <span className="font-bold text-green-600 shrink-0">+{fmtMoney(t.amount)}</span>
                         </div>
                       ))}
                       {(!g.transactions || g.transactions.length === 0) && <p className="text-xs text-muted">Нет транзакций</p>}
                     </div>
                     <div className="flex gap-1">
-                      <input type="number" className="flex-1 neo-inset px-2 py-1 text-xs bg-white dark:bg-slate-800" placeholder="Сумма" value={goalTxAmount} onChange={e => setGoalTxAmount(e.target.value)} />
-                      <input className="flex-1 neo-inset px-2 py-1 text-xs bg-white dark:bg-slate-800" placeholder="Комментарий" value={goalTxNote} onChange={e => setGoalTxNote(e.target.value)} />
-                      <button className="neo-accent px-3 rounded text-xs" onClick={() => { if (goalTxAmount) { addGoalTransaction(g.id, Number(goalTxAmount), goalTxNote); setGoalTxAmount(''); setGoalTxNote(''); } }}>+</button>
+                      <input type="number" className="flex-1 min-w-0 neo-inset px-2 py-1 text-xs bg-white dark:bg-slate-800" placeholder="Сумма" value={goalTxAmount} onChange={e => setGoalTxAmount(e.target.value)} />
+                      <input className="flex-1 min-w-0 neo-inset px-2 py-1 text-xs bg-white dark:bg-slate-800" placeholder="Комментарий" value={goalTxNote} onChange={e => setGoalTxNote(e.target.value)} />
+                      <button className="neo-accent px-3 rounded text-xs shrink-0" onClick={() => {
+                        if (goalTxAmount) { addGoalTransaction(g.id, Number(goalTxAmount), goalTxNote); setGoalTxAmount(''); setGoalTxNote(''); }
+                      }}>+</button>
                     </div>
                   </div>
                 )}
