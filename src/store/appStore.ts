@@ -30,6 +30,8 @@ interface AppState {
   addRecurrence: (r: Omit<RecurringFinance, 'id'>) => void; deleteRecurrence: (id: string) => void;
   addDebt: (d: Omit<Debt, 'id'>) => void; updateDebt: (id: string, patch: Partial<Debt>) => void; deleteDebt: (id: string) => void; payDebtMonth: (debtId: string, month: string) => void; payDebtEarly: (debtId: string, amount: number) => void;
   addGoal: (g: Omit<Goal, 'id'>) => void; updateGoal: (id: string, patch: Partial<Goal>) => void; deleteGoal: (id: string) => void;
+  addGoalTransaction: (goalId: string, amount: number, note?: string) => void;
+  addGoalTransaction: (goalId: string, amount: number, note?: string) => void;
   addDate: (d: Omit<ImportantDate, 'id'>) => void; updateDate: (id: string, patch: Partial<ImportantDate>) => void; deleteDate: (id: string) => void;
   addWorkout: (w: Omit<Workout, 'id'>) => void; toggleWorkout: (id: string) => void; deleteWorkout: (id: string) => void;
   addTemplate: (t: Omit<Template, 'id'>) => void; deleteTemplate: (id: string) => void; applyTemplate: (id: string, date?: string) => void;
@@ -177,7 +179,7 @@ export const useStore = create<AppState>()(
             if (p.paid) return p;
             const payNow = Math.min(p.amount, remaining);
             remaining -= payNow;
-            return { ...p, amount: p.amount - payNow, paid: p.amount - payNow === 0 ? true : p.paid };
+            return { ...p, amount: p.amount - payNow, paid: p.amount - payNow === 0 ? true : p.paid, paidDate: p.amount - payNow === 0 ? new Date().toISOString().slice(0, 10) : p.paidDate, paidDate: p.amount - payNow === 0 ? new Date().toISOString().slice(0, 10) : p.paidDate };
           });
           const paidAmount = schedule.filter(p => p.paid).reduce((sum, p) => sum + p.amount, 0);
           return { ...d, schedule, remainingAmount: d.totalAmount - paidAmount };
@@ -187,6 +189,12 @@ export const useStore = create<AppState>()(
       addGoal: (g) => set((s) => ({ goals: [...s.goals, { ...g, id: uid() }] })),
       updateGoal: (id, patch) => set((s) => ({ goals: s.goals.map(g => g.id === id ? { ...g, ...patch } : g) })),
       deleteGoal: (id) => set((s) => ({ goals: s.goals.filter(g => g.id !== id) })),
+      addGoalTransaction: (goalId, amount, note) => set((s) => ({
+        goals: s.goals.map(g => g.id === goalId ? {
+          ...g, current: g.current + amount,
+          transactions: [...(g.transactions || []), { id: uid(), date: new Date().toISOString().slice(0, 10), amount, note }],
+        } : g)
+      })),
 
       addDate: (d) => set((s) => ({ dates: [...s.dates, { ...d, id: uid() }] })),
       updateDate: (id, patch) => set((s) => ({ dates: s.dates.map((d) => (d.id === id ? { ...d, ...patch } : d)) })),
@@ -221,6 +229,12 @@ export const useStore = create<AppState>()(
         set((s) => ({ workouts: [...s.workouts, newWorkout] }));
       },
       setMood: (date, mood) => set((s) => ({ moods: { ...s.moods, [date]: mood } })),
+      addGoalTransaction: (goalId, amount, note) => set((s) => ({
+        goals: s.goals.map(g => g.id === goalId ? {
+          ...g, current: g.current + amount,
+          transactions: [...(g.transactions || []), { id: uid(), date: new Date().toISOString().slice(0, 10), amount, note }],
+        } : g)
+      })),
 
       addShoppingItem: (name) => set((s) => ({ shoppingList: [...s.shoppingList, { id: uid(), name, done: false }] })),
       toggleShoppingItem: (id) => set((s) => ({ shoppingList: s.shoppingList.map(i => i.id === id ? { ...i, done: !i.done } : i) })),

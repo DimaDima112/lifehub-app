@@ -55,8 +55,9 @@ export interface Debt {
   interestRate: number; monthlyPayment: number; termMonths?: number; schedule?: DebtPayment[];
 }
 
+export interface GoalTransaction { id: string; date: string; amount: number; note?: string; }
 export interface Goal {
-  id: string; name: string; target: number; current: number;
+  id: string; name: string; description?: string; target: number; current: number; transactions?: GoalTransaction[];
 }
 
 export interface Settings {
