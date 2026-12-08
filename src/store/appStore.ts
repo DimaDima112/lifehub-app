@@ -26,9 +26,9 @@ interface AppState {
   addBudget: (b: CategoryBudget) => void; updateBudget: (categoryId: string, limit: number) => void; deleteBudget: (categoryId: string) => void;
   addAsset: (a: Omit<Asset, 'id'>) => void; updateAsset: (id: string, patch: Partial<Asset>) => void; deleteAsset: (id: string) => void; addAssetPayment: (id: string, payment: Omit<AssetPayment, 'id'>) => void; deleteAssetPayment: (assetId: string, paymentId: string) => void;
   addRecurrence: (r: Omit<RecurringFinance, 'id'>) => void; deleteRecurrence: (id: string) => void;
-  addDebt: (d: Omit<Debt, 'id'>) => void; updateDebt: (id: string, patch: Partial<Debt>) => void; deleteDebt: (id: string) => void; payDebtMonth: (debtId: string, month: string) => void; payDebtEarly: (debtId: string, amount: number) => void;
-  addGoal: (g: Omit<Goal, 'id'>) => void; updateGoal: (id: string, patch: Partial<Goal>) => void; deleteGoal: (id: string) => void;
-  addGoalTransaction: (goalId: string, amount: number, note?: string) => void;
+  addDebt: (d: Omit<Debt, 'id'>) => void; updateDebt: (id: string, patch: Partial<Debt>) => void; deleteDebt: (id: string) => void;
+  payDebtMonth: (debtId: string, amount: number) => void;
+  addGoal: (g: Omit<Goal, 'id'>) => void; updateGoal: (id: string, patch: Partial<Goal>) => void; deleteGoal: (id: string) => void; addGoalTransaction: (goalId: string, amount: number, note?: string) => void;
   addDate: (d: Omit<ImportantDate, 'id'>) => void; updateDate: (id: string, patch: Partial<ImportantDate>) => void; deleteDate: (id: string) => void;
   addWorkout: (w: Omit<Workout, 'id'>) => void; toggleWorkout: (id: string) => void; deleteWorkout: (id: string) => void;
   addTemplate: (t: Omit<Template, 'id'>) => void; deleteTemplate: (id: string) => void; applyTemplate: (id: string, date?: string) => void;
@@ -148,39 +148,56 @@ export const useStore = create<AppState>()(
         const r = d.interestRate / 100 / 12;
         const monthly = r > 0 ? (d.totalAmount * r) / (1 - Math.pow(1 + r, -months)) : d.totalAmount / months;
         const now = new Date();
+        const payDay = d.paymentDay || now.getDate();
         for (let i = 0; i < months; i++) {
-          const date = new Date(now.getFullYear(), now.getMonth() + i, 1);
+          const date = new Date(now.getFullYear(), now.getMonth() + i, payDay);
           const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
           const pay = Math.min(remaining, monthly);
           schedule.push({ month: monthKey, amount: pay, paid: false });
           remaining -= pay;
         }
-        set((s) => ({ debts: [...s.debts, { ...d, id: uid(), monthlyPayment: Math.round(monthly), schedule }] }));
+        const newDebt = { ...d, id: uid(), monthlyPayment: Math.round(monthly), schedule, actualPayments: [] };
+        // Автоматическое напоминание за 3 дня до платежа
+        const reminderDate = new Date(now.getFullYear(), now.getMonth(), payDay - 3);
+        const newReminder: ImportantDate = {
+          id: uid(),
+          title: `Платёж по кредиту: ${d.name}`,
+          date: reminderDate.toISOString().slice(0, 10),
+          reminderDays: 3,
+          recurring: 'monthly',
+          type: 'payment',
+          note: `Платёж ${Math.round(monthly)} ₽`,
+        };
+        set((s) => ({ debts: [...s.debts, newDebt], dates: [...s.dates, newReminder] }));
       },
       updateDebt: (id, patch) => set((s) => ({ debts: s.debts.map(d => d.id === id ? { ...d, ...patch } : d) })),
       deleteDebt: (id) => set((s) => ({ debts: s.debts.filter(d => d.id !== id) })),
-      payDebtMonth: (debtId, month) => set((s) => ({
+
+      payDebtMonth: (debtId, amount) => set((s) => ({
         debts: s.debts.map(d => {
           if (d.id !== debtId) return d;
-          const schedule = (d.schedule || []).map(p => p.month === month ? { ...p, paid: true, paidDate: new Date().toISOString().slice(0, 10) } : p);
-          const paidAmount = schedule.filter(p => p.paid).reduce((sum, p) => sum + p.amount, 0);
-          return { ...d, schedule, remainingAmount: d.totalAmount - paidAmount };
-        })
-      })),
-      payDebtEarly: (debtId, amount) => set((s) => ({
-        debts: s.debts.map(d => {
-          if (d.id !== debtId) return d;
-          let remaining = amount;
-          const schedule = (d.schedule || []).map(p => {
-            if (remaining <= 0) return p;
-            if (p.paid) return p;
-            const payNow = Math.min(p.amount, remaining);
-            remaining -= payNow;
-            const isPaid = p.amount - payNow === 0;
-            return { ...p, amount: p.amount - payNow, paid: isPaid, paidDate: isPaid ? new Date().toISOString().slice(0, 10) : p.paidDate };
-          });
-          const paidAmount = schedule.filter(p => p.paid).reduce((sum, p) => sum + p.amount, 0);
-          return { ...d, schedule, remainingAmount: d.totalAmount - paidAmount };
+          const newRemaining = Math.max(0, d.remainingAmount - amount);
+          const newActualPayment = { id: uid(), date: new Date().toISOString().slice(0, 10), amount };
+
+          // Пересчёт графика от нового остатка
+          const remainingMonths = d.monthlyPayment > 0 ? Math.ceil(newRemaining / d.monthlyPayment) : 0;
+          const newSchedule: DebtPayment[] = [];
+          const now = new Date();
+          let rem = newRemaining;
+          for (let i = 0; i < remainingMonths; i++) {
+            const date = new Date(now.getFullYear(), now.getMonth() + i, d.paymentDay || 1);
+            const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+            const pay = Math.min(rem, d.monthlyPayment);
+            newSchedule.push({ month: monthKey, amount: pay, paid: false });
+            rem -= pay;
+          }
+
+          return {
+            ...d,
+            remainingAmount: newRemaining,
+            schedule: newSchedule,
+            actualPayments: [...(d.actualPayments || []), newActualPayment],
+          };
         })
       })),
 
@@ -234,6 +251,6 @@ export const useStore = create<AppState>()(
       deleteShoppingItem: (id) => set((s) => ({ shoppingList: s.shoppingList.filter(i => i.id !== id) })),
       clearShoppingList: () => set({ shoppingList: [] }),
     }),
-    { name: 'lifehub-local-v22' }
+    { name: 'lifehub-local-v23' }
   )
 );

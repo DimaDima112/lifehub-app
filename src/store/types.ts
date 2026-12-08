@@ -50,9 +50,13 @@ export interface RecurringFinance {
 }
 
 export interface DebtPayment { month: string; amount: number; paid: boolean; paidDate?: string; }
+export interface DebtActualPayment { id: string; date: string; amount: number; }
 export interface Debt {
   id: string; name: string; totalAmount: number; remainingAmount: number;
-  interestRate: number; monthlyPayment: number; termMonths?: number; schedule?: DebtPayment[];
+  interestRate: number; monthlyPayment: number; termMonths?: number;
+  paymentDay?: number;
+  schedule?: DebtPayment[];
+  actualPayments?: DebtActualPayment[];
 }
 
 export interface GoalTransaction { id: string; date: string; amount: number; note?: string; }
