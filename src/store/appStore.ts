@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Topic, Task, Habit, Idea, FinanceEntry, ImportantDate, Workout, Attachment, Template, TemplateItem, WorkoutTemplate, Mood, Account, CategoryBudget, Asset, Category, AssetPayment, ShoppingItem, RecurringFinance, Debt, DebtPayment, Goal, Settings } from './types';
+import type { Topic, Task, Habit, Idea, FinanceEntry, ImportantDate, Workout, Attachment, Template, TemplateItem, WorkoutTemplate, Mood, Account, CategoryBudget, Asset, Category, AssetPayment, ShoppingItem, RecurringFinance, Debt, DebtPayment, Goal, Settings, Scope } from './types';
 
 interface AppState {
   theme: 'light' | 'dark'; setTheme: (t: 'light' | 'dark') => void;
@@ -10,7 +10,7 @@ interface AppState {
   categories: Category[]; dates: ImportantDate[]; workouts: Workout[]; shoppingList: ShoppingItem[];
   templates: Template[]; workoutTemplates: WorkoutTemplate[]; moods: Record<string, Mood>; settings: Settings;
 
-  setMonthlyBudget: (amount: number) => void;
+  setMonthlyBudget: (amount: number, scope: Scope) => void;
   addTopic: (t: Omit<Topic, 'id'>) => void; updateTopic: (id: string, patch: Partial<Topic>) => void; deleteTopic: (id: string) => void;
   addTask: (t: Omit<Task, 'id'>) => void;
   addTaskWithEndDate: (t: Omit<Task, 'id'>) => void;
@@ -58,13 +58,24 @@ export const useStore = create<AppState>()(
 
       topics: [], tasks: [], habits: [], ideas: [], finances: [], accounts: [], budgets: [], assets: [], recurrences: [], debts: [], goals: [], shoppingList: [],
       categories: [
-        { id: 'c1', name: 'Еда', icon: '🍔', type: 'expense' }, { id: 'c2', name: 'Транспорт', icon: '🚗', type: 'expense' },
-        { id: 'c3', name: 'Жилье', icon: '🏠', type: 'expense' }, { id: 'c4', name: 'Здоровье', icon: '💊', type: 'expense' },
-        { id: 'c5', name: 'Зарплата', icon: '💵', type: 'income' },
+        { id: 'c1', name: 'Еда', icon: '🍔', type: 'expense', scope: 'personal' },
+        { id: 'c2', name: 'Транспорт', icon: '🚗', type: 'expense', scope: 'personal' },
+        { id: 'c3', name: 'Жилье', icon: '🏠', type: 'expense', scope: 'personal' },
+        { id: 'c4', name: 'Здоровье', icon: '💊', type: 'expense', scope: 'personal' },
+        { id: 'c5', name: 'Зарплата', icon: '💵', type: 'income', scope: 'personal' },
+        { id: 'b1', name: 'Аренда', icon: '🏢', type: 'expense', scope: 'business' },
+        { id: 'b2', name: 'Зарплата сотрудникам', icon: '👥', type: 'expense', scope: 'business' },
+        { id: 'b3', name: 'Коммунальные', icon: '💡', type: 'expense', scope: 'business' },
+        { id: 'b4', name: 'Расходники', icon: '📦', type: 'expense', scope: 'business' },
+        { id: 'b5', name: 'Налоги', icon: '🏛️', type: 'expense', scope: 'business' },
+        { id: 'b6', name: 'Прочее', icon: '❓', type: 'expense', scope: 'business' },
+        { id: 'b7', name: 'Выручка', icon: '💰', type: 'income', scope: 'business' },
       ],
       dates: [], workouts: [], templates: [], workoutTemplates: [], moods: {}, settings: {},
 
-      setMonthlyBudget: (amount) => set((s) => ({ settings: { ...s.settings, monthlyBudget: amount } })),
+      setMonthlyBudget: (amount, scope) => set((s) => ({
+        settings: scope === 'business' ? { ...s.settings, businessMonthlyBudget: amount } : { ...s.settings, monthlyBudget: amount }
+      })),
 
       addTopic: (t) => set((s) => ({ topics: [...s.topics, { ...t, id: uid() }] })),
       updateTopic: (id, patch) => set((s) => ({ topics: s.topics.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
@@ -157,15 +168,11 @@ export const useStore = create<AppState>()(
           remaining -= pay;
         }
         const newDebt = { ...d, id: uid(), monthlyPayment: Math.round(monthly), schedule, actualPayments: [] };
-        // Автоматическое напоминание за 3 дня до платежа
         const reminderDate = new Date(now.getFullYear(), now.getMonth(), payDay - 3);
         const newReminder: ImportantDate = {
-          id: uid(),
-          title: `Платёж по кредиту: ${d.name}`,
+          id: uid(), title: `Платёж по кредиту: ${d.name}`,
           date: reminderDate.toISOString().slice(0, 10),
-          reminderDays: 3,
-          recurring: 'monthly',
-          type: 'payment',
+          reminderDays: 3, recurring: 'monthly', type: 'payment',
           note: `Платёж ${Math.round(monthly)} ₽`,
         };
         set((s) => ({ debts: [...s.debts, newDebt], dates: [...s.dates, newReminder] }));
@@ -178,8 +185,6 @@ export const useStore = create<AppState>()(
           if (d.id !== debtId) return d;
           const newRemaining = Math.max(0, d.remainingAmount - amount);
           const newActualPayment = { id: uid(), date: new Date().toISOString().slice(0, 10), amount };
-
-          // Пересчёт графика от нового остатка
           const remainingMonths = d.monthlyPayment > 0 ? Math.ceil(newRemaining / d.monthlyPayment) : 0;
           const newSchedule: DebtPayment[] = [];
           const now = new Date();
@@ -191,13 +196,7 @@ export const useStore = create<AppState>()(
             newSchedule.push({ month: monthKey, amount: pay, paid: false });
             rem -= pay;
           }
-
-          return {
-            ...d,
-            remainingAmount: newRemaining,
-            schedule: newSchedule,
-            actualPayments: [...(d.actualPayments || []), newActualPayment],
-          };
+          return { ...d, remainingAmount: newRemaining, schedule: newSchedule, actualPayments: [...(d.actualPayments || []), newActualPayment] };
         })
       })),
 
@@ -206,8 +205,7 @@ export const useStore = create<AppState>()(
       deleteGoal: (id) => set((s) => ({ goals: s.goals.filter(g => g.id !== id) })),
       addGoalTransaction: (goalId, amount, note) => set((s) => ({
         goals: s.goals.map(g => g.id === goalId ? {
-          ...g,
-          current: g.current + amount,
+          ...g, current: g.current + amount,
           transactions: [...(g.transactions || []), { id: uid(), date: new Date().toISOString().slice(0, 10), amount, note }],
         } : g)
       })),
@@ -241,7 +239,7 @@ export const useStore = create<AppState>()(
       applyWorkoutTemplate: (id, date) => {
         const tpl = get().workoutTemplates.find((t) => t.id === id);
         if (!tpl) return;
-        const newWorkout: Workout = { id: uid(), date: date, slot: tpl.slot, plan: tpl.name, exercises: tpl.exercises, done: false };
+        const newWorkout: Workout = { id: uid(), date, slot: tpl.slot, plan: tpl.name, exercises: tpl.exercises, done: false };
         set((s) => ({ workouts: [...s.workouts, newWorkout] }));
       },
       setMood: (date, mood) => set((s) => ({ moods: { ...s.moods, [date]: mood } })),
@@ -251,6 +249,6 @@ export const useStore = create<AppState>()(
       deleteShoppingItem: (id) => set((s) => ({ shoppingList: s.shoppingList.filter(i => i.id !== id) })),
       clearShoppingList: () => set({ shoppingList: [] }),
     }),
-    { name: 'lifehub-local-v23' }
+    { name: 'lifehub-local-v24' }
   )
 );
