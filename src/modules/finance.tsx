@@ -390,7 +390,7 @@ export default function Finance() {
 
               <button
                 onClick={() => { setEditId(null); setAmount(''); setSource(''); setDate(today()); setShowForm(true); }}
-                className="fixed bottom-20 right-4 z-40 neo-accent rounded-full w-14 h-14 flex items-center justify-center text-2xl font-bold shadow-lg"
+                className="fixed bottom-24 right-4 w-14 h-14 rounded-full neo-primary flex items-center justify-center text-2xl font-light shadow-xl z-40 transition-transform active:scale-95"
                 aria-label="Добавить операцию"
               >+</button>
             </>
@@ -827,7 +827,7 @@ export default function Finance() {
           <div className="neo-raised w-full max-w-sm rounded-xl p-5" onClick={e => e.stopPropagation()}>
             <h3 className="text-lg font-bold mb-2 text-main">Удалить запись?</h3>
             <div className="flex gap-2 mt-4">
-              <button className="flex-1 bg-red-500 text-white py-2 rounded-lg font-bold text-sm" onClick={() => { deleteFinance(deleteId); setDeleteId(null); toast.success('Удалено'); }}>Удалить</button>
+              <button className="flex-1 bg-red-500 py-2 rounded-lg font-bold text-sm" onClick={() => { deleteFinance(deleteId); setDeleteId(null); toast.success('Удалено'); }}>Удалить</button>
               <button className="flex-1 neo-btn py-2 rounded-lg text-muted text-sm" onClick={() => setDeleteId(null)}>Отмена</button>
             </div>
           </div>
