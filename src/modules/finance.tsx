@@ -742,6 +742,7 @@ export default function Finance() {
               <div key={a.id} className="flex justify-between items-center p-3 neo-raised cursor-pointer overflow-hidden" onClick={() => setSelectedAssetId(a.id)}>
                 <div className="min-w-0 pr-2">
                   <span className="font-bold text-main block truncate">{a.name}</span>
+                  {a.description && <span className="text-[10px] text-muted truncate block">{a.description}</span>}
                   <span className="text-[10px] text-muted uppercase truncate block">Доходность: {pct}%</span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -760,6 +761,7 @@ export default function Finance() {
       {tab === 'assets' && selectedAsset && (
         <div className="space-y-4">
           <button onClick={() => setSelectedAssetId(null)} className="text-sm text-blue-600 mb-2">← Назад</button>
+          {selectedAsset.description && <p className="text-xs text-muted mb-2">{selectedAsset.description}</p>}
           <div className="neo-raised p-4">
             <div className="flex justify-between items-center mb-1">
               <h2 className="text-xl font-bold text-main truncate mr-2">{selectedAsset.name}</h2>
