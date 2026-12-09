@@ -49,6 +49,7 @@ export default function Finance() {
   const [search, setSearch] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'income' | 'expense'>('all');
   const [editId, setEditId] = useState<string | null>(null);
+  const [showForm, setShowForm] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const [editAccId, setEditAccId] = useState<string | null>(null);
@@ -144,7 +145,7 @@ export default function Finance() {
       const to = accounts.find(a => a.id === toAcc);
       if (to) updateAccount(toAcc, { balance: to.balance + num });
       toast.success(`Перевод выполнен (комиссия: ${fmtMoney(fee)})`);
-      setAmount(''); setFromAcc(''); setToAcc(''); setCommission('0'); return;
+      setAmount(''); setFromAcc(''); setToAcc(''); setCommission('0'); setShowForm(false); return;
     }
 
     if (debtId) {
@@ -162,13 +163,13 @@ export default function Finance() {
 
     if (editId) { deleteFinance(editId); addFinance({ date, type, amount: num, source: source.trim() || (debtId ? `Платёж по кредиту` : ''), categoryId, accountId, debtId, scope }); setEditId(null); toast.success('Обновлено'); }
     else { addFinance({ date, type, amount: num, source: source.trim() || (debtId ? `Платёж по кредиту` : ''), categoryId, accountId, debtId, scope }); toast.success('Добавлено'); }
-    setAmount(''); setSource(''); setCategoryId(''); setDate(today()); setDebtId('');
+    setAmount(''); setSource(''); setCategoryId(''); setDate(today()); setDebtId(''); setShowForm(false);
   };
 
   const startEdit = (f: FinanceEntry) => {
     setTab('overview'); setEditId(f.id); setType(f.type); setAmount(String(f.amount));
     setSource(f.source); setCategoryId(f.categoryId || ''); setAccountId(f.accountId || ''); setDate(f.date);
-    setDebtId(f.debtId || ''); window.scrollTo(0, 0);
+    setDebtId(f.debtId || ''); setShowForm(true);
   };
 
   const handleSaveAsset = () => {
@@ -300,7 +301,7 @@ export default function Finance() {
 
               <FinanceChart entries={scopedFinances} year={year} />
 
-              <div className="neo-inset p-4 mb-6 space-y-2">
+              {showForm && (<div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center" onClick={() => setShowForm(false)}><div className="neo-raised w-full sm:max-w-md max-h-[90vh] overflow-y-auto p-4 space-y-2 rounded-t-2xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
                 <select className="w-full neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800 font-bold" value={type} onChange={(e) => setType(e.target.value as any)}>
                   <option value="income">Доход</option><option value="expense">Расход</option><option value="transfer">Перевод</option>
                 </select>
@@ -342,7 +343,7 @@ export default function Finance() {
                   </div>
                 )}
                 <button className="neo-accent px-5 w-full py-2 rounded-lg text-sm font-bold mt-1" onClick={submit}>{type === 'transfer' ? 'Перевести' : (editId ? 'Сохранить' : 'Добавить')}</button>
-              </div>
+              </div></div>)}
 
               <div className="flex gap-2 mb-3">
                 <input className="flex-1 min-w-0 neo-inset px-3 py-2 text-sm" placeholder="🔍 Поиск..." value={search} onChange={e => setSearch(e.target.value)} />
@@ -350,9 +351,20 @@ export default function Finance() {
               </div>
 
               <div className="space-y-4">
-                {Object.entries(grouped).sort((a, b) => b[0].localeCompare(a[0])).map(([dateStr, entries]) => (
+                {Object.entries(grouped).sort((a, b) => b[0].localeCompare(a[0])).map(([dateStr, entries]) => {
+                  const dayInc = entries.filter((f: FinanceEntry) => f.type === 'income').reduce((s: number, f: FinanceEntry) => s + f.amount, 0);
+                  const dayExp = entries.filter((f: FinanceEntry) => f.type === 'expense').reduce((s: number, f: FinanceEntry) => s + f.amount, 0);
+                  const dayBal = dayInc - dayExp;
+                  return (
                   <div key={dateStr}>
-                    <div className="text-[10px] font-bold text-muted uppercase mb-1 px-1">{formatDate(dateStr)}</div>
+                    <div className="flex justify-between items-center text-[10px] font-bold text-muted uppercase mb-1 px-1">
+                      <span>{formatDate(dateStr)}</span>
+                      <span className="flex gap-2 normal-case">
+                        <span className="text-green-600">+{fmtMoney(dayInc)}</span>
+                        <span className="text-red-600">−{fmtMoney(dayExp)}</span>
+                        <span className={dayBal >= 0 ? 'text-green-700' : 'text-red-700'}>= {fmtMoney(dayBal)}</span>
+                      </span>
+                    </div>
                     <div className="space-y-1.5">
                       {entries.map((f: FinanceEntry) => {
                         const cat = scopedCategories.find(c => c.id === f.categoryId);
@@ -373,8 +385,14 @@ export default function Finance() {
                       })}
                     </div>
                   </div>
-                ))}
+                );})}
               </div>
+
+              <button
+                onClick={() => { setEditId(null); setAmount(''); setSource(''); setDate(today()); setShowForm(true); }}
+                className="fixed bottom-20 right-4 z-40 neo-accent rounded-full w-14 h-14 flex items-center justify-center text-2xl font-bold shadow-lg"
+                aria-label="Добавить операцию"
+              >+</button>
             </>
           )}
 
