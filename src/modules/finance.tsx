@@ -301,7 +301,7 @@ export default function Finance() {
 
               <FinanceChart entries={scopedFinances} year={year} />
 
-              {showForm && (<div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center" onClick={() => setShowForm(false)}><div className="neo-raised w-full sm:max-w-md max-h-[90vh] overflow-y-auto p-4 space-y-2 rounded-t-2xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+              {showForm && (<div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setShowForm(false)}><div className="neo-raised w-full max-w-md max-h-[85vh] overflow-y-auto p-4 space-y-2 rounded-2xl" onClick={(e) => e.stopPropagation()}>
                 <select className="w-full neo-inset px-3 py-2 text-sm bg-white dark:bg-slate-800 font-bold" value={type} onChange={(e) => setType(e.target.value as any)}>
                   <option value="income">Доход</option><option value="expense">Расход</option><option value="transfer">Перевод</option>
                 </select>
